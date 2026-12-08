@@ -1,0 +1,15 @@
+name: promise_mine_private
+about: Алекс обещает прислать договор
+chat: {kind: private, title: "Олег", mode: full}
+people: {p2: "Олег"}
+messages:
+  - {id: 1, at: "2026-11-10 14:05", from: p2, text: "Привет! Пришлёшь договор на ремонт кухни? Хочу показать жене"}
+  - {id: 2, at: "2026-11-10 14:07", from: me, text: "Да, завтра до обеда скину", reply_to: 1}
+  - {id: 3, at: "2026-11-10 14:08", from: p2, text: "Супер, спасибо"}
+open_items: []
+expect:
+  items: [{type: promise_mine, person: p2, keywords: ["договор"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

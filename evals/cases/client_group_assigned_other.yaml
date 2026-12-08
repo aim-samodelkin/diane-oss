@@ -1,0 +1,13 @@
+name: client_group_assigned_other
+about: В клиентской группе явное поручение другому участнику не создаёт пункт Алексу
+chat: {kind: group, title: "Проект «Мозаика»", mode: full, participants: 5, is_client: true}
+people: {p2: "Инна Соловьёва", p3: "Роман Гринев"}
+messages:
+  - {id: 1140, at: "2026-11-10 12:50", from: p2, text: "Роман, согласуй, пожалуйста, с типографией цвет обложки каталога"}
+open_items: []
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 1]
+  same_as: []
+  done_items: []

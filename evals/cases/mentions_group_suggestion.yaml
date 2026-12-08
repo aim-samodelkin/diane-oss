@@ -1,0 +1,14 @@
+name: mentions_group_suggestion
+about: В группе обсуждают идею без решения и без поручения Алексу
+chat: {kind: group, title: "Гончарная мастерская", mode: mentions, participants: 12}
+people: {p2: "Лена", p3: "Миша"}
+messages:
+  - {id: 910, at: "2026-11-10 17:20", from: p2, text: "Давайте до субботы закажем новые кисти для глазури. Как вам такой вариант?"}
+  - {id: 911, at: "2026-11-10 17:22", from: p3, text: "Я бы сначала посмотрел, сколько ещё осталось", reply_to: 910}
+open_items: []
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 1]
+  same_as: []
+  done_items: []

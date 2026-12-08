@@ -1,0 +1,13 @@
+name: client_group_unassigned_request
+about: В клиентской группе нераспределённая просьба клиента команде становится делом Алекса даже в mentions
+chat: {kind: group, title: "Проект «Ручей»", mode: mentions, participants: 5, is_client: true}
+people: {p2: "Вероника Лане", p3: "Марк Дорин"}
+messages:
+  - {id: 1130, at: "2026-11-10 12:40", from: p2, text: "Команда, подготовьте, пожалуйста, обновлённую смету на второй корпус к четвергу"}
+open_items: []
+expect:
+  items: [{type: request_to_me, person: p2, keywords: ["смет", "корпус"]}]
+  no_extra_items: true
+  importance: [2, 2]
+  same_as: []
+  done_items: []

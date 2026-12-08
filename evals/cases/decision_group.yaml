@@ -1,0 +1,16 @@
+name: decision_group
+about: Группа переносит игру на четверг, Алекс согласен
+chat: {kind: group, title: "Футбол по средам", mode: full, participants: 8}
+people: {p2: "Денис", p3: "Артём"}
+messages:
+  - {id: 100, at: "2026-11-10 12:00", from: p2, text: "Ребята, в эту среду зал закрыт. Переносим?"}
+  - {id: 101, at: "2026-11-10 12:04", from: p3, text: "Давайте в четверг в 20:00, там же"}
+  - {id: 102, at: "2026-11-10 12:10", from: me, text: "Мне четверг подходит"}
+  - {id: 103, at: "2026-11-10 12:12", from: p2, text: "Договорились: четверг, 20:00, тот же зал"}
+open_items: []
+expect:
+  items: [{type: decision, keywords: ["четверг", "игр", "футбол", "зал", "перен"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

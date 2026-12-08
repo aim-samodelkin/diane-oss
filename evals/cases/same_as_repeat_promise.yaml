@@ -1,0 +1,16 @@
+name: same_as_repeat_promise
+about: Алекс повторяет открытое обещание — это не новый пункт, а same_as
+chat: {kind: private, title: "Гоша", mode: full}
+people: {p2: "Гоша"}
+messages:
+  - {id: 1, at: "2026-11-10 19:00", from: p2, text: "Ну что там с рецептом плова? Гости в субботу"}
+  - {id: 2, at: "2026-11-10 19:03", from: me, text: "Помню-помню, сегодня вечером скину", reply_to: 1}
+  - {id: 3, at: "2026-11-10 19:04", from: p2, text: "Жду!"}
+open_items:
+  - {id: 5, type: promise_mine, person: p2, text: "Скинуть Гоше рецепт плова"}
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 1]
+  same_as: [5]
+  done_items: []

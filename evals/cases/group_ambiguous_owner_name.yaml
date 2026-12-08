@@ -1,0 +1,14 @@
+name: group_ambiguous_owner_name
+about: В обычной группе неясно, к какому из людей с именем Алекс обратились
+chat: {kind: group, title: "Лекторий", mode: full, participants: 9}
+people: {p2: "Алина Миронова", p3: "Алекс Рябов", p4: "Алекс Лебедев"}
+messages:
+  - {id: 1110, at: "2026-11-10 12:20", from: p2, text: "Алекс, закажи, пожалуйста, проектор на вторник"}
+  - {id: 1111, at: "2026-11-10 12:22", from: p4, text: "Я Алекс Лебедев. Уточни, кому ты пишешь?"}
+open_items: []
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 1]
+  same_as: []
+  done_items: []

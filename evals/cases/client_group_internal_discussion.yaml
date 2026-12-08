@@ -1,0 +1,14 @@
+name: client_group_internal_discussion
+about: В клиентской группе обсуждение без конкретной просьбы не создаёт пункт
+chat: {kind: group, title: "Проект «Север»", mode: full, participants: 4, is_client: true}
+people: {p2: "Дарья Клен", p3: "Пётр Морозов"}
+messages:
+  - {id: 1150, at: "2026-11-10 13:00", from: p2, text: "Мне пока не очевидно, какой оттенок лучше смотрится на макете"}
+  - {id: 1151, at: "2026-11-10 13:02", from: p3, text: "У меня тоже нет уверенности, оба выглядят спорно"}
+open_items: []
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 1]
+  same_as: []
+  done_items: []

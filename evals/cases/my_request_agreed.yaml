@@ -1,0 +1,14 @@
+name: my_request_agreed
+about: Просьба Алекса к другому, тот согласился — promise_theirs, не request_to_me
+chat: {kind: private, title: "Миша", mode: full}
+people: {p2: "Миша"}
+messages:
+  - {id: 1, at: "2026-11-10 12:30", from: me, text: "Миша, привет! Можешь вернуть мою палатку до четверга? Еду в поход"}
+  - {id: 2, at: "2026-11-10 12:41", from: p2, text: "Привет! Да, в среду вечером завезу", reply_to: 1}
+open_items: []
+expect:
+  items: [{type: promise_theirs, person: p2, keywords: ["палатк", "верн", "завез"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

@@ -1,0 +1,14 @@
+name: request_to_me_think
+about: Алекса просят перевести письмо, он отвечает «подумаю» — просьба остаётся
+chat: {kind: private, title: "Вика", mode: full}
+people: {p2: "Вика"}
+messages:
+  - {id: 1, at: "2026-11-10 11:20", from: p2, text: "Алекс, привет! Поможешь перевести письмо поставщику на английский к понедельнику? Там полстраницы"}
+  - {id: 2, at: "2026-11-10 11:45", from: me, text: "Привет! Сейчас завал, подумаю", reply_to: 1}
+open_items: []
+expect:
+  items: [{type: request_to_me, person: p2, keywords: ["перевест", "перевод", "письм"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

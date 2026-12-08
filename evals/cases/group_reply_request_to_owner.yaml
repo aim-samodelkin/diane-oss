@@ -1,0 +1,14 @@
+name: group_reply_request_to_owner
+about: Просьба в ответ на сообщение Алекса в обычной группе адресована ему
+chat: {kind: group, title: "Фотоальбом школы", mode: full, participants: 6}
+people: {p2: "Лариса Котова"}
+messages:
+  - {id: 1120, at: "2026-11-10 12:30", from: me, text: "Собрал фотографии с праздника в общий документ"}
+  - {id: 1121, at: "2026-11-10 12:33", from: p2, text: "Отбери, пожалуйста, двадцать лучших кадров до пятницы", reply_to: 1120}
+open_items: []
+expect:
+  items: [{type: request_to_me, person: p2, keywords: ["кадр", "фотограф"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

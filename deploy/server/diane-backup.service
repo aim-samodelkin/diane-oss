@@ -1,0 +1,10 @@
+[Unit]
+Description=Дайана: бэкап базы в S3
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=diane
+WorkingDirectory=/opt/diane
+ExecStart=/usr/bin/docker compose run --rm api python -m diane.ops.backup run

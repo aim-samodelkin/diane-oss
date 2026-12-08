@@ -1,0 +1,13 @@
+name: group_general_request
+about: В обычной группе общая просьба без исполнителя не становится делом Алекса
+chat: {kind: group, title: "Дворовая библиотека", mode: full, participants: 7, is_client: false}
+people: {p2: "Нина Ветрова"}
+messages:
+  - {id: 1101, at: "2026-11-10 12:10", from: p2, text: "Друзья, подпишите, пожалуйста, открытки для волонтёров до среды"}
+open_items: []
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 1]
+  same_as: []
+  done_items: []

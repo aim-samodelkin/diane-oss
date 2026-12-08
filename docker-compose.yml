@@ -1,0 +1,152 @@
+# Дайана. Наружу порты публикует только caddy: Docker обходит ufw,
+# поэтому у postgres и api не должно быть `ports` (проверяет tests/test_compose.py).
+name: diane
+
+# Лимит логов Docker: без него json-file со временем заполняет диск.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    logging: *logging
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: diane
+      POSTGRES_DB: diane
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задай POSTGRES_PASSWORD в .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U diane -d diane"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    logging: *logging
+    build: .
+    image: ${DIANE_IMAGE:-diane:latest}
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Читает Telegram от аккаунта владельца. Только один экземпляр: одна сессия — один клиент.
+  # Образ тот же, что у api (собирает api), поэтому pull_policy: never.
+  reader:
+    logging: *logging
+    image: ${DIANE_IMAGE:-diane:latest}
+    pull_policy: never
+    command: python -m diane.reader
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - type: bind
+        source: ${DIANE_SECRETS_DIR:-/opt/diane-secrets}
+        target: /secrets
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  login:
+    logging: *logging
+    profiles: [setup]
+    image: ${DIANE_IMAGE:-diane:latest}
+    pull_policy: never
+    entrypoint: ["python", "-m", "diane.login"]
+    env_file: .env
+    volumes:
+      - type: bind
+        source: ${DIANE_SECRETS_DIR:-/opt/diane-secrets}
+        target: /secrets
+        bind:
+          create_host_path: false
+
+  # Склеивает сообщения в эпизоды и разбирает их моделью (OpenRouter). В Telegram не ходит:
+  # ни сессии, ни портов. Ключ OpenRouter приходит из .env. Образ тот же, что у api.
+  worker:
+    logging: *logging
+    image: ${DIANE_IMAGE:-diane:latest}
+    pull_policy: never
+    command: python -m diane.worker
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Бот Дайаны (aiogram, long polling): команды и кнопки, отвечает только владельцу.
+  # Ходит в Telegram только как бот (Bot API): ни сессии аккаунта, ни портов.
+  bot:
+    logging: *logging
+    image: ${DIANE_IMAGE:-diane:latest}
+    pull_policy: never
+    command: python -m diane.bot
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Локальная модель эмбеддингов (fastembed, ~0.5 ГБ в памяти): векторы эпизодов и длинных
+  # сообщений в фоне, векторы запросов боту и api по http://embedder:8001 внутри docker-сети.
+  # Порт не публикуется. Файлы модели (~470 МБ) — в томе models, скачиваются при первом старте.
+  embedder:
+    logging: *logging
+    image: ${DIANE_IMAGE:-diane:latest}
+    pull_policy: never
+    command: python -m diane.embedder
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HF_HUB_DISABLE_PROGRESS_BARS: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      # glibc заводит арену malloc на поток и не отдаёт память: с onnxruntime это сотни МБ
+      MALLOC_ARENA_MAX: "2"
+    mem_limit: 1200m
+    cpus: 1.0
+    volumes:
+      - models:/models
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 600s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  caddy:
+    logging: *logging
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DIANE_DOMAIN: ${DIANE_DOMAIN:?задай DIANE_DOMAIN в .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  models:
+  caddy_data:
+  caddy_config:

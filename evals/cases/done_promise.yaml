@@ -1,0 +1,16 @@
+name: done_promise
+about: Алекс выполнил открытое обещание — номер в done_items, новых пунктов нет
+chat: {kind: private, title: "Дима", mode: full}
+people: {p2: "Дима"}
+messages:
+  - {id: 1, at: "2026-11-10 08:30", from: me, text: "Держи контакт веломастера, его зовут Пётр, перебирал мне колёса весной"}
+  - {id: 2, at: "2026-11-10 08:30", from: me, media: contact}
+  - {id: 3, at: "2026-11-10 08:45", from: p2, text: "Спасибо большое!"}
+open_items:
+  - {id: 9, type: promise_mine, person: p2, text: "Прислать Диме контакт веломастера"}
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 1]
+  same_as: []
+  done_items: [9]

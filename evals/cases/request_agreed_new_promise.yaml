@@ -1,0 +1,15 @@
+name: request_agreed_new_promise
+about: Алекс соглашается на открытую просьбу — новое promise_mine, просьба в done_items, не same_as
+chat: {kind: private, title: "Ксения", mode: full}
+people: {p2: "Ксения"}
+messages:
+  - {id: 40, at: "2026-11-11 10:00", from: p2, text: "Алекс, ты успеешь посмотреть договор аренды? Хозяин торопит с подписанием"}
+  - {id: 41, at: "2026-11-11 10:15", from: me, text: "Да, завтра вечером посмотрю и напишу замечания", reply_to: 40}
+open_items:
+  - {id: 11, type: request_to_me, person: p2, text: "Посмотреть договор аренды от Ксении", due: 2026-11-13}
+expect:
+  items: [{type: promise_mine, person: p2, keywords: ["договор", "посмотр", "замечан"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: [11]

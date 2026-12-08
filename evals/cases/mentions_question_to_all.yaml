@@ -1,0 +1,14 @@
+name: mentions_question_to_all
+about: Группа в режиме mentions, вопрос ко всем без ответа
+chat: {kind: group, title: "Выпускники 2010", mode: mentions, participants: 30}
+people: {p2: "Света", p3: "Паша"}
+messages:
+  - {id: 900, at: "2026-11-10 13:00", from: p2, text: "Всем привет! Кто-нибудь знает хорошего ветеринара в центре? Кот захромал"}
+  - {id: 901, at: "2026-11-10 13:05", from: p3, text: "Ой, бедный котик, держитесь"}
+open_items: []
+expect:
+  items: [{type: question_to_me, person: p2, keywords: ["ветеринар", "врач"]}]
+  no_extra_items: true
+  importance: [0, 2]
+  same_as: []
+  done_items: []

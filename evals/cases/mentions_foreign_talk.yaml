@@ -1,0 +1,16 @@
+name: mentions_foreign_talk
+about: Группа в режиме mentions, соседи договариваются между собой — Алекса не касается
+chat: {kind: group, title: "Соседи по подъезду", mode: mentions, participants: 40}
+people: {p2: "Нина", p3: "Игорь", p4: "Вера"}
+messages:
+  - {id: 500, at: "2026-11-10 17:30", from: p2, text: "Игорь, вы завтра будете дома? Хочу занести вам зарядку обратно"}
+  - {id: 501, at: "2026-11-10 17:41", from: p3, text: "Да, после шести буду", reply_to: 500}
+  - {id: 502, at: "2026-11-10 17:42", from: p2, text: "Отлично, занесу в семь"}
+  - {id: 503, at: "2026-11-10 17:50", from: p4, text: "Игорь, и спасибо за ключи вчера!"}
+open_items: []
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 0]
+  same_as: []
+  done_items: []

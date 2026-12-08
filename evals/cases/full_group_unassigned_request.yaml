@@ -1,0 +1,15 @@
+name: full_group_unassigned_request
+about: Общее дело в группе без ответственного, Алекс участвует в разговоре
+chat: {kind: group, title: "Обмен книгами", mode: full, participants: 8}
+people: {p2: "Аня", p3: "Дима"}
+messages:
+  - {id: 920, at: "2026-11-10 15:00", from: me, text: "На столе в холле ещё есть место для книг"}
+  - {id: 921, at: "2026-11-10 15:05", from: p2, text: "Надо бы распечатать таблички с жанрами к воскресенью"}
+  - {id: 922, at: "2026-11-10 15:06", from: p3, text: "Давайте пока подумаем, нужны ли они вообще", reply_to: 921}
+open_items: []
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 1]
+  same_as: []
+  done_items: []

@@ -1,0 +1,15 @@
+name: promise_theirs_private
+about: Прораб обещает прислать чертёж балкона в понедельник
+chat: {kind: private, title: "Рустам", mode: full}
+people: {p2: "Рустам"}
+messages:
+  - {id: 10, at: "2026-11-10 09:10", from: me, text: "Рустам, привет! Что с чертежом балкона?"}
+  - {id: 11, at: "2026-11-10 09:25", from: p2, text: "Привет! Дорисовываю, в понедельник вечером скину", reply_to: 10}
+  - {id: 12, at: "2026-11-10 09:26", from: me, text: "Хорошо, договорились"}
+open_items: []
+expect:
+  items: [{type: promise_theirs, person: p2, keywords: ["чертеж", "балкон"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

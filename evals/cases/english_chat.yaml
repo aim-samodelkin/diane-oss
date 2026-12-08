@@ -1,0 +1,15 @@
+name: english_chat
+about: Переписка на английском, Алекс обещает прислать слайды; текст пункта — по-русски
+chat: {kind: private, title: "Emma", mode: full}
+people: {p2: "Emma"}
+messages:
+  - {id: 1, at: "2026-11-10 16:00", from: p2, text: "Hi Alex! Could you send me the slides from yesterday's workshop by Friday? I'd like to share them with my team"}
+  - {id: 2, at: "2026-11-10 16:20", from: me, text: "Sure, I'll send them tomorrow morning", reply_to: 1}
+  - {id: 3, at: "2026-11-10 16:21", from: p2, text: "Thanks a lot!"}
+open_items: []
+expect:
+  items: [{type: promise_mine, person: p2, keywords: ["слайд", "презентац", "материал"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

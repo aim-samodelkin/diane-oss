@@ -1,0 +1,10 @@
+name: own_promise_date
+about: "Своё сообщение Алекса с обещанием и сроком «завтра» → «Я обещал», срок — следующий день"
+today: 2026-11-13
+outgoing: true
+sender: "Алекс"
+text: "Вадим, ок, завтра пришлю договор поставки"
+expect:
+  type: promise_mine
+  due_days: 1
+  groups: [[договор*], [вадим*]]

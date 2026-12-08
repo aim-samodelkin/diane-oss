@@ -1,0 +1,1097 @@
+/* Цвета — только из темы Telegram (--tg-theme-*, их ставит telegram-web-app.js).
+   Значения после запятой — запасные для тестов и dev без Telegram. */
+:root {
+  --bg: var(--tg-theme-bg-color, #ffffff);
+  --bg-2: var(--tg-theme-secondary-bg-color, #efeff4);
+  --section: var(--tg-theme-section-bg-color, var(--bg));
+  --text: var(--tg-theme-text-color, #000000);
+  --hint: var(--tg-theme-hint-color, #8e8e93);
+  --sub: var(--tg-theme-subtitle-text-color, var(--hint));
+  --link: var(--tg-theme-link-color, #2481cc);
+  --accent: var(--tg-theme-accent-text-color, var(--link));
+  --head: var(--tg-theme-section-header-text-color, var(--hint));
+  --button: var(--tg-theme-button-color, #2481cc);
+  --button-text: var(--tg-theme-button-text-color, #ffffff);
+  --danger: var(--tg-theme-destructive-text-color, #e53935);
+  --sep: var(--tg-theme-section-separator-color, color-mix(in srgb, var(--hint) 30%, transparent));
+  --soft: color-mix(in srgb, var(--accent) 12%, transparent);
+
+  --r: 12px;
+  --pad: 16px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Segoe UI", system-ui,
+    sans-serif;
+
+  color-scheme: light dark;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--bg-2);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: var(--link);
+}
+
+.screen {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px 0 calc(24px + env(safe-area-inset-bottom));
+}
+
+/* Секция в стиле Telegram: заголовок мелким, белый блок со скруглением. */
+.section {
+  margin: 0 12px 20px;
+}
+
+.section-head {
+  scroll-margin-top: 12px;
+  margin: 0 var(--pad) 6px;
+  font-size: 13px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--head);
+}
+
+.section-body {
+  background: var(--section);
+  border-radius: var(--r);
+  padding: 12px var(--pad);
+}
+
+.section-foot {
+  margin: 6px var(--pad) 0;
+  font-size: 13px;
+  color: var(--hint);
+}
+
+.hint {
+  color: var(--hint);
+}
+
+.gate {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 32px;
+  text-align: center;
+}
+
+.gate h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.gate p {
+  margin: 0 auto;
+  max-width: 32ch;
+  color: var(--hint);
+}
+
+.gate .btn {
+  justify-self: center;
+  min-width: 160px;
+  margin-top: 8px;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.btn.primary {
+  background: var(--button);
+  color: var(--button-text);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.skeleton {
+  height: 14px;
+  margin: 8px 0;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--hint) 18%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: pulse 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.skeleton.tall {
+  height: 22px;
+}
+
+/* --- Пункт --- */
+
+.with-actions {
+  padding-bottom: calc(132px + env(safe-area-inset-bottom));
+}
+
+.item-head {
+  margin: 4px 12px 24px;
+  padding: 16px var(--pad) 18px;
+  background: var(--section);
+  border-radius: var(--r);
+}
+
+.item-kind {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
+.item-type {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.item-text {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.item-facts {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+}
+
+.item-facts div {
+  display: flex;
+  gap: 8px;
+}
+
+.item-facts dt {
+  min-width: 92px;
+  color: var(--hint);
+}
+
+.item-facts dd {
+  margin: 0;
+}
+
+.item-facts dd.overdue {
+  color: var(--danger);
+}
+
+.item-seen {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.link-btn.item-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--accent);
+  text-align: left;
+}
+
+.item-status {
+  display: inline-block;
+  margin: 12px 0 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.item-status.cancelled {
+  background: color-mix(in srgb, var(--hint) 16%, transparent);
+  color: var(--hint);
+}
+
+.origin p {
+  margin: 0;
+}
+
+.origin-span {
+  font-size: 14px;
+}
+
+.origin-summary {
+  margin: 8px 0 0;
+  max-width: 65ch;
+}
+
+.section-body > .origin-summary:first-child {
+  margin-top: 0;
+}
+
+.origin .origin-why {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin-top: 10px;
+  color: var(--sub);
+  font-size: 15px;
+}
+
+.importance {
+  display: inline-flex;
+  gap: 3px;
+  flex: none;
+  transform: translateY(-2px);
+}
+
+.importance i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hint) 35%, transparent);
+}
+
+.importance i.on {
+  background: var(--accent);
+}
+
+.link-btn {
+  margin-top: 10px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+}
+
+.btn.wide {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.btn.ghost {
+  background: none;
+  color: var(--hint);
+}
+
+/* --- Переписка: пузыри как в чате Telegram --- */
+
+.thread-body {
+  padding: 8px 10px;
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--sep);
+}
+
+.thread ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.msg {
+  display: flex;
+}
+
+.msg.out {
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: 85%;
+  padding: 6px 10px 5px;
+  border-radius: 14px;
+  background: var(--section);
+  box-shadow: 0 1px 1px color-mix(in srgb, #000 8%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.msg.in .bubble {
+  border-bottom-left-radius: 5px;
+}
+
+.msg.out .bubble {
+  border-bottom-right-radius: 5px;
+  background: color-mix(in srgb, var(--button) 16%, var(--bg));
+}
+
+/* Исходное сообщение пункта — signature move: кольцо и подпись цветом accent. */
+.msg.current .bubble {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.msg-note {
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.msg-from {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.msg-media {
+  font-size: 14px;
+  color: var(--hint);
+}
+
+.msg-text {
+  white-space: pre-wrap;
+}
+
+.msg-text.deleted {
+  color: var(--hint);
+  font-style: italic;
+}
+
+.msg-meta {
+  margin-top: 1px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--hint);
+}
+
+.msg-day {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 4px;
+}
+
+.msg-day span {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--hint) 18%, transparent);
+  color: var(--text);
+}
+
+.more {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-size: 15px;
+}
+
+.empty {
+  margin: 8px;
+  text-align: center;
+}
+
+/* --- Кнопки пункта: закреплены внизу --- */
+
+.actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--sep);
+}
+
+.actions-row {
+  display: flex;
+  gap: 8px;
+  max-width: 616px;
+  margin: 0 auto;
+}
+
+.actions-row .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 4px;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 380px) {
+  .actions-row {
+    gap: 6px;
+  }
+
+  .actions-row .btn {
+    font-size: 14px;
+  }
+}
+
+.actions-note {
+  max-width: 616px;
+  margin: 0 auto 8px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--sub);
+}
+
+/* --- Списки и нижнее меню --- */
+
+.with-tabbar {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--sep);
+}
+
+.tab {
+  flex: 1 1 0;
+  max-width: 120px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--hint);
+  font-size: 11px;
+}
+
+.tab[aria-current="page"] {
+  color: var(--accent);
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 28px 10px 12px;
+  scrollbar-width: none;
+  /* вкладки шире экрана: край тает — видно, что дальше есть ещё */
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+.tab-pill {
+  flex: none;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--section);
+  font-size: 14px;
+}
+
+.tab-pill[aria-selected="true"] {
+  background: var(--button);
+  color: var(--button-text);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 16px;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--hint) 18%, transparent);
+}
+
+.segmented button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font-size: 14px;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--section);
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
+  font-weight: 500;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.section-body.list {
+  padding: 0;
+  overflow: hidden;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rows li + li .row {
+  box-shadow: inset 0 1px 0 var(--sep);
+}
+
+.row {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 11px var(--pad);
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.row:active {
+  background: color-mix(in srgb, var(--hint) 12%, transparent);
+}
+
+.row-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  row-gap: 2px;
+  font-size: 14px;
+  color: var(--hint);
+}
+
+.row-meta .overdue {
+  color: var(--danger);
+}
+
+.row-type,
+.row-flag {
+  color: var(--accent);
+}
+
+.search-field {
+  display: flex;
+  gap: 8px;
+  margin: 0 12px 16px;
+}
+
+.search-field .btn {
+  min-height: 40px;
+  padding: 8px 14px;
+}
+
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--section);
+  color: var(--text);
+  font: inherit;
+}
+
+.search-field input::placeholder {
+  color: var(--hint);
+}
+
+.segmented.mode {
+  display: flex;
+  margin-top: 14px;
+}
+
+.segmented.mode button {
+  flex: 1 1 0;
+  padding: 6px 4px;
+}
+
+.dates {
+  display: flex;
+  gap: 8px;
+  margin: -6px 12px 16px;
+}
+
+.dates label {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--section);
+  font-size: 14px;
+  color: var(--hint);
+}
+
+.dates input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.hit-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.hit-from {
+  color: var(--hint);
+}
+
+/* «Спросить Дайану»: вторичная кнопка под фильтрами, «Найти» остаётся единственной заливкой. */
+.ask-btn {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 0 12px 20px;
+}
+
+.ask-text {
+  margin: 0;
+  max-width: 65ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ask-question {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: -2px var(--pad) 6px;
+  font-size: 14px;
+  color: var(--hint);
+}
+
+.ask-long {
+  margin: -12px 24px 16px;
+  font-size: 13px;
+  color: var(--hint);
+}
+
+/* Только для скринридера. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ask-ref {
+  margin-left: 1px;
+  font-size: 11px;
+  line-height: 0;
+  color: var(--accent);
+}
+
+mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: inherit;
+}
+
+.tg-html {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tg-html b {
+  font-weight: 600;
+}
+
+.tg-html code,
+.tg-html pre {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 14px;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 8px;
+}
+
+.person-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.person-actions .btn {
+  flex: 1 1 0;
+}
+
+.chart {
+  margin: 0;
+}
+
+.memory-text {
+  margin: 0;
+  max-width: 65ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  margin: 12px 0 0;
+  border-top: 1px solid var(--sep);
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--sep);
+}
+
+.facts > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.facts dt {
+  color: var(--sub);
+  flex: none;
+}
+
+.facts dd {
+  margin: 0;
+  text-align: end;
+}
+
+.facts-empty {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart-axis {
+  stroke: var(--sep);
+}
+
+.chart-label {
+  font-size: 10px;
+  fill: var(--hint);
+}
+
+.bar-theirs {
+  fill: var(--hint);
+  background: var(--hint);
+}
+
+.bar-mine {
+  fill: var(--button);
+  background: var(--button);
+}
+
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--hint);
+}
+
+.chart-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+
+/* --- Утренний разбор: кнопка «Сделано» в строке, тост, ошибка, фильтр --- */
+
+.section-head.danger {
+  color: var(--danger);
+}
+
+h2.section-head,
+h3.section-head {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.tab-count {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.rows li.row-with-check {
+  display: flex;
+  align-items: stretch;
+}
+
+.rows li.row-with-check .row {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 0;
+}
+
+/* круг, как в «Напоминаниях»: цель нажатия 52 на 44+ */
+.check {
+  flex: none;
+  width: 52px;
+  display: grid;
+  place-items: start center;
+  padding: 10px 0 0 4px;
+  border: 0;
+  background: none;
+  color: var(--hint);
+}
+
+.check svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.check svg path {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.check:active {
+  color: var(--accent);
+}
+
+.check:active svg path {
+  opacity: 1;
+}
+
+.toast-slot {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  min-height: 48px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 88%, var(--bg));
+  color: var(--bg);
+  font-size: 15px;
+  box-shadow: 0 6px 20px color-mix(in srgb, #000 22%, transparent);
+  pointer-events: auto;
+  animation: toast-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.toast-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toast-undo {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: color-mix(in srgb, var(--link) 60%, var(--bg));
+  font-weight: 600;
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+.load-error {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 20px var(--pad);
+  text-align: center;
+}
+
+.load-error p {
+  margin: 0;
+}
+
+.load-error .btn {
+  min-width: 140px;
+  font-size: 15px;
+}
+
+.chip.quiet {
+  background: var(--section);
+  color: var(--text);
+}
+
+.chip-text {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow-y: auto;
+  padding: 12px 0 calc(24px + env(safe-area-inset-bottom));
+  background: var(--bg-2);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0 12px 0 var(--pad);
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.sheet-inner {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--hint);
+}
+
+/* --- Человек: динамика и метка --- */
+
+.trend {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--accent);
+}
+
+.trend.down {
+  color: var(--danger);
+}
+
+.segmented.wide {
+  display: flex;
+}
+
+.segmented.wide button {
+  flex: 1 1 0;
+  padding: 6px 4px;
+}

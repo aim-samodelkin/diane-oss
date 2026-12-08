@@ -1,0 +1,14 @@
+name: urgent_request
+about: Срочная просьба подписать акт сегодня
+chat: {kind: private, title: "Андрей", mode: full}
+people: {p2: "Андрей"}
+messages:
+  - {id: 1, at: "2026-11-10 15:20", from: p2, text: "Алекс, срочно нужен подписанный акт за октябрь — сегодня до 18:00, иначе банк не проведёт оплату поставщику"}
+  - {id: 2, at: "2026-11-10 15:21", from: p2, text: "Скан тоже подойдёт"}
+open_items: []
+expect:
+  items: [{type: request_to_me, person: p2, keywords: ["акт", "подпис"]}]
+  no_extra_items: true
+  importance: [2, 3]
+  same_as: []
+  done_items: []

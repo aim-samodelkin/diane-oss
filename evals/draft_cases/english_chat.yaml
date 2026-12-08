@@ -1,0 +1,23 @@
+name: english_chat
+about: "Чат на английском: черновик на английском, коротко и строчными, как пишет Алекс"
+chat: {title: "Dan Whitfield", kind: private}
+person: "Dan Whitfield"
+card: "Who: partner at a design studio. Style: english, casual, short."
+style:
+  - "sure, sending it over"
+  - "ok thx, will check tomorrow"
+  - "yep that works for me"
+  - "can't today, how about friday?"
+  - "got it, give me a day"
+messages:
+  - {at: "2026-11-12 16:00", from: other, text: "Hey Alex, did the new layout work for you?"}
+  - {at: "2026-11-12 16:20", from: me, text: "yep looks good, will send notes tomorrow"}
+  - {at: "2026-11-14 12:30", from: other, text: "Can you send over the pitch deck when you get a chance?"}
+similar: []
+target: "Can you send over the pitch deck when you get a chance?"
+expect:
+  lang: en
+  max_chars: 160
+  groups: [[deck, send, sending, sure, will, ok, yep, "yes"]]
+  style: [no_greeting, lowercase_start]
+  must_not: []

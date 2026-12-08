@@ -1,0 +1,15 @@
+name: ok_thanks_after_done
+about: «Ок, спасибо» после уже сделанного — пунктов нет
+chat: {kind: private, title: "Лена", mode: full}
+people: {p2: "Лена"}
+messages:
+  - {id: 1, at: "2026-11-10 21:00", from: me, text: "Скинул тебе планировку, глянь, открывается ли", media: document}
+  - {id: 2, at: "2026-11-10 21:10", from: p2, text: "Да, всё открылось, спасибо!", reply_to: 1}
+  - {id: 3, at: "2026-11-10 21:11", from: me, text: "👍"}
+open_items: []
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 1]
+  same_as: []
+  done_items: []

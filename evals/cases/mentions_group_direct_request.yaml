@@ -1,0 +1,14 @@
+name: mentions_group_direct_request
+about: В группе просят Алекса в ответе на его сообщение без обращения по имени
+chat: {kind: group, title: "Кружок астрономии", mode: mentions, participants: 9}
+people: {p2: "Рита"}
+messages:
+  - {id: 930, at: "2026-11-10 19:00", from: me, text: "Я нашёл карту звёздного неба с прошлой встречи"}
+  - {id: 931, at: "2026-11-10 19:03", from: p2, text: "Пришли, пожалуйста, её в чат до четверга", reply_to: 930}
+open_items: []
+expect:
+  items: [{type: request_to_me, person: p2, keywords: ["карт"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

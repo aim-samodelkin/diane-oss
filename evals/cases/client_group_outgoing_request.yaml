@@ -1,0 +1,13 @@
+name: client_group_outgoing_request
+about: Поручение самого Алекса в клиентской группе не является его обещанием или просьбой ему
+chat: {kind: group, title: "Проект «Крона»", mode: full, participants: 6, is_client: true}
+people: {p2: "Майя Орлова", p3: "Артур Вельд"}
+messages:
+  - {id: 1160, at: "2026-11-10 13:10", from: me, text: "Коллеги, сверьте, пожалуйста, контакты в адресной книге до пятницы"}
+open_items: []
+expect:
+  items: []
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

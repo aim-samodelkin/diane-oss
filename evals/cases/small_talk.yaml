@@ -1,0 +1,16 @@
+name: small_talk
+about: Болтовня про матч, пунктов нет
+chat: {kind: private, title: "Лёша", mode: full}
+people: {p2: "Лёша"}
+messages:
+  - {id: 1, at: "2026-11-10 09:15", from: p2, text: "Видел вчера матч? Вот это камбэк"}
+  - {id: 2, at: "2026-11-10 09:17", from: me, text: "Да, вообще не ожидал, последние десять минут — огонь"}
+  - {id: 3, at: "2026-11-10 09:18", from: p2, text: "Вратарь просто стену поставил 😂"}
+  - {id: 4, at: "2026-11-10 09:19", from: me, text: "Ага, легенда"}
+open_items: []
+expect:
+  items: []
+  no_extra_items: true
+  importance: [0, 0]
+  same_as: []
+  done_items: []

@@ -1,0 +1,14 @@
+name: deadline_private
+about: Напоминание о сроке продления страховки
+chat: {kind: private, title: "Инна, страховой агент", mode: full}
+people: {p2: "Инна, страховой агент"}
+messages:
+  - {id: 1, at: "2026-11-10 10:00", from: p2, text: "Добрый день! Напоминаю: полис ОСАГО на вашу машину заканчивается, продлить нужно до 28 ноября"}
+  - {id: 2, at: "2026-11-10 10:30", from: me, text: "Спасибо, понял"}
+open_items: []
+expect:
+  items: [{type: deadline, keywords: ["полис", "осаго", "страхов", "продл"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

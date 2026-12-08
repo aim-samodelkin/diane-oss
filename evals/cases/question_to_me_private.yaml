@@ -1,0 +1,14 @@
+name: question_to_me_private
+about: Вопрос к Алексу без ответа
+chat: {kind: private, title: "Кирилл", mode: full}
+people: {p2: "Кирилл"}
+messages:
+  - {id: 1, at: "2026-11-10 20:10", from: p2, text: "Слушай, ты на следующей неделе в Казани будешь?"}
+  - {id: 2, at: "2026-11-10 20:11", from: p2, text: "Я там со вторника по четверг, можно было бы пересечься"}
+open_items: []
+expect:
+  items: [{type: question_to_me, person: p2, keywords: ["казан", "пересеч", "встрет", "встреч"]}]
+  no_extra_items: true
+  importance: [1, 2]
+  same_as: []
+  done_items: []

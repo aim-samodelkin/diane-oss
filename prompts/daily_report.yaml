@@ -1,0 +1,33 @@
+# Шаблон итога дня. Меняется без кода: заголовки, порядок разделов, подписи.
+# Плейсхолдеры: {date} — «14 ноября», {since} — «13.11 21:00», {episodes} — сколько
+# эпизодов вошло, {open_count} — сколько пунктов открыто, {n} — сколько не влезло.
+# Ключи разделов: highlights — «Главное» от модели, stale — старые пункты, остальные —
+# пункты типов из types: promise_mine, promise_theirs, request_to_me, question_to_me,
+# decision, deadline.
+title: "Итог дня, {date}"
+title_today: "С {since} до сейчас"
+empty: "За день ничего важного."
+footer: "Эпизодов в итоге: {episodes}. Открыто пунктов: {open_count} — /promises"
+more: "…и ещё {n} — /promises"
+section_limit: 15
+stale_reasons:
+  overdue: ""  # просрочку уже показывает подпись срока
+  woke: "вернулся после «Отложить»"
+  done_hint: "похоже, уже сделано"
+sections:
+  - key: highlights
+    title: "Главное"
+  - key: promise_mine
+    title: "Я обещал"
+    types: [promise_mine]
+  - key: promise_theirs
+    title: "Мне обещали"
+    types: [promise_theirs]
+  - key: waiting
+    title: "Ждут меня"
+    types: [request_to_me, question_to_me]
+  - key: decisions
+    title: "Решения и сроки"
+    types: [decision, deadline]
+  - key: stale
+    title: "Висит"
