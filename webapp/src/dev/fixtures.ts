@@ -83,6 +83,57 @@ const detail: ItemDetail = {
   link: "https://t.me/c/1234567890/103",
 };
 
+// Отдельный пример для README. Даты считаем в часовом поясе деморежима.
+function piePromise(): ItemDetail {
+  const today = todayIn("Europe/Moscow");
+  const yesterday = todayIn("Europe/Moscow", new Date(Date.now() - 86_400_000));
+  const start = yesterday + "T19:10:00+03:00";
+  const end = yesterday + "T19:12:00+03:00";
+  const chat = { chat_id: 24 };
+  const harry = "Гарри Трумэн";
+  return {
+    item: {
+      ...chat,
+      id: 24,
+      type: "promise_mine",
+      text: "Привезти два вишнёвых пирога в управление",
+      status: "open",
+      chat_title: harry,
+      created_at: end,
+      seen_at: end,
+      due_date: today,
+      due_text: "к 11:30",
+      snoozed_until: null,
+      explanation: {
+        context: "Вчера вечером Гарри попросил захватить два пирога из кафе «Дабл Р». Ты пообещал заехать за ними перед совещанием.",
+        follow_up: "Сегодня утром Гарри написал, что Норма подтвердила заказ. Пироги готовы.",
+        reason: "Осталось забрать пироги до 11:30.",
+      },
+      suggested_done: false,
+      closed_by: null,
+    },
+    chat_kind: "private",
+    person_name: harry,
+    episode: {
+      ...chat,
+      id: 24,
+      start_at: start,
+      end_at: end,
+      message_count: 2,
+      summary: "Гарри ждёт два вишнёвых пирога к утреннему совещанию.",
+      importance: 2,
+      importance_reason: "Ты обещал привезти их к определённому часу.",
+      messages: [
+        m(1, "19:10", "Купер, захватишь завтра два вишнёвых пирога к 11:30?", harry, { ...chat, date: start }),
+        m(2, "19:12", "Заеду в «Дабл Р» и привезу оба к совещанию.", null, { ...chat, date: end }),
+      ],
+    },
+    source_message_id: 2,
+    done_episode: null,
+    link: null,
+  };
+}
+
 const LIST: { type: ItemDetail["item"]["type"]; text: string; chat: string; due?: string; hint?: boolean; status?: ItemDetail["item"]["status"] }[] = [
   { type: "promise_mine", text: "Прислать Олегу подписанный акт за октябрь", chat: "Олег Миронов", due: "2026-11-12" },
   { type: "promise_mine", text: "Скинуть Вере контакты юриста по аренде", chat: "Вера Котова", due: "2026-11-15" },
@@ -347,12 +398,21 @@ export function installFixtures(): void {
   });
   registerMock(/\/items\/\d+$/, () => null);
   registerMock(/\/items\/42$/, () => detail);
-  registerMock(/\/items\/\d+\/action$/, (_u, init) => {
+  const pie = piePromise();
+  registerMock(/\/items\/24$/, () => pie);
+  registerMock(/\/items\/\d+\/action$/, (u, init) => {
     const body = JSON.parse(String(init?.body)) as { action: string };
     const status = body.action === "archive" ? "archived" : body.action === "done" ? "done" : body.action === "undo" ? "open" : "cancelled";
-    return { item: { ...detail.item, status }, changed: true, conflict: false };
+    const source = u.pathname.endsWith("/items/24/action") ? pie : detail;
+    return { item: { ...source.item, status }, changed: true, conflict: false };
   });
   registerMock(/\/chats\/-?\d+\/messages$/, (u) => {
+    if (u.pathname.endsWith("/chats/24/messages")) {
+      if (u.searchParams.get("direction") !== "after") return [];
+      return [m(3, "08:15", "Норма звонила. Оба пирога уже готовы!", pie.person_name, {
+        chat_id: 24, date: pie.item.due_date + "T08:15:00+03:00",
+      })];
+    }
     if (!u.searchParams.get("anchor")) return thread;
     const anchor = Number(u.searchParams.get("anchor"));
     const before = u.searchParams.get("direction") === "before";
