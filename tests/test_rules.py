@@ -177,7 +177,7 @@ def test_private_person_defaults_to_counterpart() -> None:
 
 def test_unknown_source_becomes_none() -> None:
     a = analysis(items=[item(source=1), item("deadline", "Сдать отчёт", source=999)])
-    plan = plan_items(a, ctx([msg(1)]), LABELS, extract=True)
+    plan = plan_items(a, ctx([msg(1, out=True)]), LABELS, extract=True)
     assert [n.source_message_id for n in plan.new] == [1, None]
 
 
@@ -264,3 +264,72 @@ def test_strict_schema_has_no_refs_and_forbids_extra() -> None:
     assert item_props["same_as"]["type"] == ["integer", "null"]
     assert "bogus" not in item_props["type"]["enum"]
     assert len(item_props["type"]["enum"]) == 6
+
+
+def test_discussion_and_another_speakers_words_are_not_my_promise() -> None:
+    c = ctx(
+        [
+            msg(1, text="Можешь прислать смету?"),
+            msg(2, text="Можно было бы обсудить смету", out=True),
+        ]
+    )
+    a = analysis(
+        items=[
+            item(source=1),
+            item(text="Обсудить смету", source=2),
+            item("decision", text="Обсудить смету", source=2),
+            item("request_to_me", text="Прислать смету", source=1),
+        ]
+    )
+    assert [i.type for i in plan_items(a, c, LABELS, True).new] == ["request_to_me"]
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "Пришлю договор",
+        "Не отправил договор",
+        "Отправил договор?",
+        "Отправил договор, но пока без подписи",
+        "Отправил счёт",
+        "Ок",
+        "Отправил только проект договора",
+        "Отправил договор другому клиенту",
+    ],
+)
+def test_insufficient_evidence(reply: str) -> None:
+    from diane.processing.rules import confirms_delivery
+
+    assert not confirms_delivery("Прислать договор", "Пришлёшь договор?", reply)
+
+
+def test_explicit_answer_requires_a_single_time_question() -> None:
+    from diane.processing.rules import confirms_time_answer
+
+    assert confirms_time_answer("Во сколько встреча?", "В 15:30.")
+    assert not confirms_time_answer("Во сколько встреча и где?", "В 15:30.")
+    assert not confirms_time_answer("Во сколько встреча?", "В 15:30?")
+    assert not confirms_time_answer("Во сколько встреча?", "В 25:30")
+    assert not confirms_time_answer("Во сколько встреча?", "Наверное, в 15:30")
+
+
+def test_short_direct_answer_with_open_question_is_analyzed() -> None:
+    c = ctx(
+        [msg(2, text="В 17:00", out=True, reply_to=1)],
+        open_items=[OpenItem(12, "question_to_me", "Во сколько созвон?", 555, None)],
+    )
+    assert skip_reason(c, 15) is None
+    assert skip_reason(replace(c, open_items=[]), 15) == "trivial"
+
+
+def test_short_incoming_reminder_needs_analysis() -> None:
+    items = [OpenItem(12, "request_to_me", "Отправить смету", 555, None)]
+    assert skip_reason(ctx([msg(1, text="Напоминаю")], open_items=items), 15) is None
+    assert skip_reason(ctx([msg(1, text="ок")], open_items=items), 15) == "trivial"
+
+
+def test_my_own_request_is_not_my_debt() -> None:
+    c = ctx([msg(1, text="Можешь собрать данные?", out=True)])
+    for kind in ("request_to_me", "question_to_me"):
+        a = analysis(items=[item(kind, source=1)])
+        assert not plan_items(a, c, LABELS, True).new

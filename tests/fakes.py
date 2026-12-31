@@ -309,6 +309,8 @@ class FakeProcessingRepo:
         seen_ids: list[int],
         done_hint_ids: list[int],
         message_count: int,
+        *,
+        auto_close: bool = False,
     ) -> tuple[int, int] | None:
         if self.status[episode_id] not in ("closed", "failed") or (
             self.message_counts[episode_id] != message_count

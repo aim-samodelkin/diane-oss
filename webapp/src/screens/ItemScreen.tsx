@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { ApiError, api } from "../api";
 import { ChatThread } from "../components/ChatThread";
+import { ItemExplanation } from "../components/ItemExplanation";
 import { ItemActions } from "../components/ItemActions";
 import { MessageList } from "../components/MessageList";
 import { duePhrase, fmtAgo, fmtDate, fmtTime, todayIn } from "../format";
@@ -18,7 +19,8 @@ type Load =
   | { state: "ready"; detail: ItemDetail };
 
 function statusLine(item: Item, tz: string): string | null {
-  if (item.status === "done") return "Сделано";
+  if (item.status === "archived") return "В архиве";
+  if (item.status === "done") return item.closed_by === "auto" ? "Закрыла Дайана" : "Сделано";
   if (item.status === "cancelled") return item.closed_by === "wrong" ? "Не то" : "Отменено";
   if (item.status === "snoozed" && item.snoozed_until)
     return `Отложено до ${fmtDate(item.snoozed_until, tz)}`;
@@ -61,11 +63,12 @@ function Header({
         <span className="hint"> · </span>
         <span className="hint">{item.chat_title}</span>
       </p>
+      <ItemExplanation item={item} />
       <dl className="item-facts">
         {item.due_date ? (
           <div>
             <dt>Срок</dt>
-            <dd className={overdue ? "overdue" : undefined}>{duePhrase(item.due_date, today)}</dd>
+            <dd className={overdue ? "overdue" : undefined}>{item.status === "archived" ? item.due_date : duePhrase(item.due_date, today)}</dd>
           </div>
         ) : null}
         {detail.person_name ? (

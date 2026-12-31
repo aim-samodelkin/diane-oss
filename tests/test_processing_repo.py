@@ -601,3 +601,64 @@ async def test_queue_skips_chat_when_oldest_candidate_blocked(
     # родитель не кандидат (open), но ещё ждёт: чат пропускаем, E2 не берём
     await _sql(repo, "UPDATE episodes SET status = 'open' WHERE id = :p", p=p)
     assert await prepo.analysis_queue(10, 3, SINCE) == [x]
+
+
+async def test_archive_repeat_restores_once(repo, prepo, irepo, mrepo, rrepo):
+    from dataclasses import replace
+
+    from diane.items import ItemAction
+
+    await _chat(repo)
+    e1, e2, e3 = [
+        await _make_episode(repo, prepo, n, NOW - timedelta(days=10 - n)) for n in (1, 2, 3)
+    ]
+    it = replace(_item(), type="request_to_me", source_message_id=1)
+    await prepo.save_analysis(
+        e1,
+        _rec(),
+        [it, replace(it, type="decision", due_date=None), replace(it, type="promise_theirs")],
+        [],
+        [],
+        1,
+    )
+    active = await prepo.open_items(10)
+    assert [i.type for i in active] == ["request_to_me"]
+    key = active[0].id
+    assert (await irepo.apply(key, ItemAction.ARCHIVE, NOW - timedelta(days=8, hours=1))).changed
+    assert await rrepo.open_count() == 0
+    assert not await mrepo.open_counts(None, None, NOW.date())
+    assert (await mrepo.items(None, False, None, 0, 10, archived=True))[1] == 3
+    assert (await mrepo.items(None, True, None, 0, 10))[1] == 0
+    assert (await irepo.page(["request_to_me"], 0, 10))[1] == 0
+    assert key in {i.id for i in (await prepo.load_episode(e2)).open_items}
+    await _sql(repo, "UPDATE items SET suggested_done_episode_id=:e WHERE id=:key", e=e1, key=key)
+    await prepo.save_analysis(e2, _rec(), [], [key], [], 1)
+    assert await _sql(
+        repo, "SELECT status, suggested_done_episode_id FROM items WHERE id=:key", key=key
+    ) == [("open", None)]
+    assert (await irepo.apply(key, ItemAction.ARCHIVE, NOW - timedelta(days=7, hours=1))).changed
+    assert await prepo.save_analysis(e3, _rec(), [replace(it, source_message_id=3)], [], [], 1) == (
+        0,
+        1,
+    )
+    assert [i.id for i in await prepo.open_items(10)] == [key]
+    assert (await irepo.apply(key, ItemAction.ARCHIVE, NOW)).changed
+    assert (await irepo.apply(key, ItemAction.UNDO, NOW)).changed
+    assert (
+        await mrepo.priorities(
+            "focus", NOW + timedelta(days=90), timedelta(days=3), 7, None, None, 0, 10
+        )
+    )[1] == 1
+
+
+async def test_history_does_not_restore_archive(repo, prepo, irepo):
+    from diane.items import ItemAction
+
+    await _chat(repo)
+    e1 = await _make_episode(repo, prepo, 1, NOW - timedelta(days=12))
+    e2 = await _make_episode(repo, prepo, 2, NOW - timedelta(days=10))
+    await prepo.save_analysis(e1, _rec(), [_item()], [], [], 1)
+    key = (await prepo.open_items(1))[0].id
+    assert (await irepo.apply(key, ItemAction.ARCHIVE, NOW)).changed
+    await prepo.save_analysis(e2, _rec(), [_item()], [], [], 1)
+    assert not await prepo.open_items(1)

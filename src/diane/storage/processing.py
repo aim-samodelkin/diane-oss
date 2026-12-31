@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import InstrumentedAttribute, aliased
 
+from diane.processing.rules import confirms_delivery, confirms_time_answer
 from diane.processing.types import (
     AnalysisRecord,
     CtxMessage,
@@ -20,7 +21,7 @@ from diane.processing.types import (
     Segment,
 )
 from diane.storage.items import hint_counts
-from diane.storage.models import Alert, Chat, Episode, Item, LLMCall, Message, Person
+from diane.storage.models import Alert, Chat, Episode, Feedback, Item, LLMCall, Message, Person
 
 
 def _sender_name(
@@ -34,6 +35,102 @@ def _sender_name(
     if username:
         return f"@{username}"
     return str(sender_id)
+
+
+async def _close_confirmed(
+    s: AsyncSession, chat_id: int, episode_id: int, hints: list[int]
+) -> None:
+    """Последняя реплика в личном чате прямо отвечает на единственный исходный пункт."""
+    source = aliased(Message)
+    later = aliased(Message)
+    sibling = aliased(Item)
+    stmt = (
+        sa.select(Item, source, Message)
+        .select_from(Item)
+        .join(Chat, Chat.id == Item.chat_id)
+        .join(
+            source,
+            sa.and_(source.chat_id == Item.chat_id, source.message_id == Item.source_message_id),
+        )
+        .join(
+            Message, sa.and_(Message.chat_id == Item.chat_id, Message.reply_to == source.message_id)
+        )
+        .where(
+            Item.chat_id == chat_id,
+            Chat.kind == "private",
+            Chat.mode != "off",
+            Item.id.in_(hints),
+            Item.status == "open",
+            Item.source == "analysis",
+            Item.remind_at.is_(None),
+            Item.snoozed_until.is_(None),
+            Item.last_seen_episode_id.is_(None),
+            Item.type.in_(("promise_mine", "promise_theirs", "request_to_me", "question_to_me")),
+            source.episode_id == Item.episode_id,
+            Message.episode_id == episode_id,
+            source.episode_id != episode_id,
+            Message.date > source.date,
+            ~source.deleted,
+            ~Message.deleted,
+            ~source.edited,
+            ~Message.edited,
+            ~sa.exists().where(Feedback.target_type == "item", Feedback.target_id == Item.id),
+            ~sa.exists().where(
+                sibling.chat_id == Item.chat_id,
+                sibling.source_message_id == Item.source_message_id,
+                sibling.id != Item.id,
+            ),
+            ~sa.exists().where(
+                later.chat_id == Message.chat_id,
+                later.message_id != Message.message_id,
+                later.date >= Message.date,
+            ),
+        )
+        .with_for_update(of=Item)
+    )
+    for item, original, reply in await s.execute(stmt):
+        if original.is_outgoing != (item.type == "promise_mine") or reply.is_outgoing != (
+            item.type != "promise_theirs"
+        ):
+            continue
+        confirmed = (
+            confirms_time_answer(original.text or "", reply.text or "")
+            if item.type == "question_to_me"
+            else confirms_delivery(item.text, original.text or "", reply.text or "")
+        )
+        if confirmed:
+            item.status = "done"
+            item.closed_by = "auto"
+            item.closed_at = sa.func.now()
+
+
+# Решения и обещания других людей остаются доступными для поиска.
+_REFERENCE = ("decision", "promise_theirs")
+
+
+def _repeat(episode_id: int, end_at: datetime, item: NewItem | None = None) -> dict[str, object]:
+    # Оба варианта повтора (same_as и точный ключ) возвращают ту же карточку.
+    wake = sa.and_(
+        Item.status == "archived",
+        Item.type.not_in(_REFERENCE)
+        if not item or not item.due_date
+        else Item.type != "promise_theirs",
+        Item.source == "analysis",
+        Item.updated_at < end_at,
+    )
+    changes: dict[str, object] = {}
+    if item and item.due_date:
+        changes["due_date"] = sa.case((wake, item.due_date), else_=Item.due_date)
+        changes["due_text"] = sa.case((wake, item.due_text), else_=Item.due_text)
+    return {
+        **changes,
+        "last_seen_episode_id": episode_id,
+        "updated_at": sa.func.now(),
+        "status": sa.case((wake, "open"), else_=Item.status),
+        "suggested_done_episode_id": sa.case(
+            (wake, sa.null()), else_=Item.suggested_done_episode_id
+        ),
+    }
 
 
 class ProcessingRepo:
@@ -363,7 +460,15 @@ class ProcessingRepo:
                 .join(source, source.id == Item.episode_id)
                 .where(
                     Item.chat_id == ep.chat_id,
-                    Item.status.in_(["open", "snoozed"]),
+                    sa.or_(
+                        Item.status.in_(["open", "snoozed"]),
+                        sa.and_(
+                            Item.status == "archived",
+                            Item.source == "analysis",
+                            Item.updated_at < ep.end_at,
+                            Item.type.not_in(_REFERENCE),
+                        ),
+                    ),
                     source.end_at <= ep.end_at,
                 )
                 .order_by(Item.id)
@@ -394,6 +499,8 @@ class ProcessingRepo:
         seen_ids: list[int],
         done_hint_ids: list[int],
         message_count: int,
+        *,
+        auto_close: bool = False,
     ) -> tuple[int, int] | None:
         """Сохраняет разбор в одной транзакции. Возвращает (новых пунктов, повторов).
 
@@ -403,7 +510,7 @@ class ProcessingRepo:
         """
         new = repeats = 0
         async with self._sf() as s, s.begin():
-            chat_id = (
+            episode = (
                 await s.execute(
                     sa.update(Episode)
                     .where(
@@ -425,14 +532,19 @@ class ProcessingRepo:
                         analyzed_at=sa.func.now(),
                         updated_at=sa.func.now(),
                     )
-                    .returning(Episode.chat_id)
+                    .returning(Episode.chat_id, Episode.end_at)
                 )
-            ).scalar()
-            if chat_id is None:
+            ).one_or_none()
+            if episode is None:
                 return None
+            chat_id, end_at = episode
             for it in new_items:
+                reference = it.type == "promise_theirs" or (
+                    it.type == "decision" and it.due_date is None
+                )
                 ins = insert(Item).values(
                     type=it.type,
+                    status="archived" if reference else "open",
                     text=it.text,
                     chat_id=chat_id,
                     episode_id=episode_id,
@@ -445,25 +557,40 @@ class ProcessingRepo:
                 # xmax = 0 — строка вставлена, а не обновлена по конфликту
                 stmt: sa.Executable = ins.on_conflict_do_update(
                     index_elements=[Item.chat_id, Item.type, Item.dedup_key],
-                    index_where=sa.text("status IN ('open', 'snoozed')"),
-                    set_={"last_seen_episode_id": episode_id, "updated_at": sa.func.now()},
+                    index_where=sa.text(
+                        "status IN ('open', 'snoozed') OR (status='archived' AND source='analysis')"
+                    ),
+                    set_=_repeat(episode_id, end_at, it),
+                    where=sa.or_(Item.status != "archived", Item.updated_at < end_at),
                 ).returning(sa.literal_column("(xmax = 0)").label("inserted"))
-                if (await s.execute(stmt)).scalar_one():
+                if (await s.execute(stmt)).scalar_one_or_none():
                     new += 1
                 else:
                     repeats += 1
             if seen_ids:
                 await s.execute(
                     sa.update(Item)
-                    .where(Item.id.in_(seen_ids))
-                    .values(last_seen_episode_id=episode_id, updated_at=sa.func.now())
+                    .where(
+                        Item.id.in_(seen_ids),
+                        sa.or_(Item.status != "archived", Item.updated_at < end_at),
+                        Item.chat_id == chat_id,
+                        Item.status.in_(("open", "snoozed", "archived")),
+                    )
+                    .values(**_repeat(episode_id, end_at))
                 )
+            done_hint_ids = [i for i in done_hint_ids if i not in seen_ids]
             if done_hint_ids:
                 await s.execute(
                     sa.update(Item)
-                    .where(Item.id.in_(done_hint_ids), Item.status.in_(["open", "snoozed"]))
+                    .where(
+                        Item.id.in_(done_hint_ids),
+                        Item.chat_id == chat_id,
+                        Item.status.in_(["open", "snoozed"]),
+                    )
                     .values(suggested_done_episode_id=episode_id, updated_at=sa.func.now())
                 )
+                if auto_close and not new_items and not seen_ids:
+                    await _close_confirmed(s, chat_id, episode_id, done_hint_ids)
         return new, repeats
 
     async def mark_episode(

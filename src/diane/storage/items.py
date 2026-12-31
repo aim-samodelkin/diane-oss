@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from diane.items import SNOOZE_DAYS, ItemAction, next_status
 from diane.storage.models import Chat, Episode, Feedback, Item, MemoryChat, Message
-from diane.views import ChatView, ItemView
+from diane.views import ChatView, Explanation, ItemView
 
 _ACTIVE = ("open", "snoozed")
 _MODES = {"full", "mentions", "off"}
@@ -44,6 +44,7 @@ def view_stmt() -> sa.Select[Item, str, datetime]:
 def to_view(i: Item, chat_title: str, seen_at: datetime | None = None) -> ItemView:
     return ItemView(
         id=i.id,
+        explanation=Explanation(**i.explanation) if i.explanation and i.status in _ACTIVE else None,
         type=i.type,
         text=i.text,
         status=i.status,
@@ -80,9 +81,13 @@ async def hint_counts(s: AsyncSession) -> dict[str, int]:
     row = (
         await s.execute(
             sa.select(
-                n(hinted, Item.status == "done"),
+                n(hinted, Item.status == "done", Item.closed_by.in_(("owner", "sam"))),
                 n(hinted, woke_or_snoozed),
-                n(hinted, Item.status == "cancelled"),
+                n(
+                    hinted,
+                    Item.status == "cancelled",
+                    Item.closed_by.in_(("owner", "sam", "wrong")),
+                ),
                 n(hinted, Item.status == "open", Item.snoozed_until.is_(None)),
                 # Старые процессы могут писать прежнюю метку во время обновления.
                 n(sa.not_(hinted), Item.status == "done", Item.closed_by.in_(("owner", "sam"))),
@@ -123,7 +128,13 @@ class ItemsRepo:
             if status is None:
                 return ActionResult(to_view(item, title, seen_at), changed=False)
             values: dict[str, object] = {"status": status, "updated_at": now}
-            if action is ItemAction.UNDO:
+            if status not in _ACTIVE:
+                values |= {"explanation": None, "card_checked_at": None, "card_retry_at": None}
+            if action is ItemAction.ARCHIVE:
+                values |= {"in_focus": False, "snoozed_until": None, "remind_at": None}
+            elif action is ItemAction.UNDO:
+                if item.status == "archived":
+                    values |= {"in_focus": True, "suggested_done_episode_id": None}
                 values |= {"closed_at": None, "closed_by": None, "snoozed_until": None}
                 # владелец открыл пункт сам: неотправленное напоминание больше не нужно
                 if item.remind_at is not None and item.reminded_at is None:

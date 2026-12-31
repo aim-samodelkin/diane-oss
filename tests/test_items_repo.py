@@ -303,3 +303,55 @@ async def test_undo_clears_unsent_reminder(
         await irepo.apply(x, ItemAction.UNDO, NOW)
     rows = await sql(repo, "SELECT id, status, remind_at, reminded_at FROM items ORDER BY id")
     assert rows == [(i, "open", None, None), (j, "open", soon, NOW)]
+
+
+@pytest.mark.parametrize("block", ["none", "undo", "snooze", "later", "disabled", "another"])
+async def test_auto_delivery(
+    repo: Repo, prepo: ProcessingRepo, irepo: ItemsRepo, block: str
+) -> None:
+    from diane.storage.items import hint_counts
+
+    await chat(repo, kind=ChatKind.PRIVATE)
+    i = await item(repo, prepo, 1, type_="request_to_me")
+    await sql(repo, "UPDATE items SET source_message_id=1,text='Прислать договор'")
+    await sql(repo, "UPDATE messages SET text='Пришлёшь договор?'")
+    if block == "undo":
+        await irepo.apply(i, ItemAction.DONE, NOW)
+        await irepo.apply(i, ItemAction.UNDO, NOW)
+    if block == "snooze":
+        await irepo.apply(i, ItemAction.SNOOZE, NOW, 1)
+    ep = await episode(repo, prepo, 2, NOW - timedelta(hours=2))
+    await sql(
+        repo,
+        "UPDATE messages SET text='Отправил договор.',reply_to=1,is_outgoing=true "
+        "WHERE message_id=2",
+    )
+    if block == "later":
+        await msg(repo, 3, NOW - timedelta(hours=1), text_="Не пришло")
+    if block == "another":
+        await sql(repo, "UPDATE messages SET reply_to=null WHERE message_id=2")
+    await prepo.save_analysis(ep, rec(), [], [], [i], 1, auto_close=block != "disabled")
+    v = await irepo.get(i)
+    assert v and v.suggested_done
+    if block != "none":
+        assert v.status in ("open", "snoozed")
+        return
+    assert (v.status, v.closed_by) == ("done", "auto")
+    async with repo._sf() as s:  # noqa: SLF001
+        assert (await hint_counts(s))["confirmed"] == 0
+    assert await sql(repo, "select count(*) from feedback") == [(0,)]
+    assert (await irepo.apply(i, ItemAction.UNDO, NOW)).changed
+
+
+async def test_auto_time_answer(repo: Repo, prepo: ProcessingRepo, irepo: ItemsRepo) -> None:
+    await chat(repo, kind=ChatKind.PRIVATE)
+    i = await item(repo, prepo, 1, type_="question_to_me")
+    await sql(repo, "UPDATE items SET source_message_id=1,text='Во сколько созвон?'")
+    await sql(repo, "UPDATE messages SET text='Во сколько созвон?'")
+    ep = await episode(repo, prepo, 2, NOW - timedelta(hours=2))
+    await sql(
+        repo, "UPDATE messages SET text='В 17:00', reply_to=1, is_outgoing=true WHERE message_id=2"
+    )
+    await prepo.save_analysis(ep, rec(), [], [], [i], 1, auto_close=True)
+    view = await irepo.get(i)
+    assert view and view.status == "done" and view.closed_by == "auto"

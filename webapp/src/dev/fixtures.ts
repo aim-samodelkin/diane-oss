@@ -33,6 +33,11 @@ const thread: Message[] = [
 const detail: ItemDetail = {
   item: {
     id: 42,
+    explanation: {
+      context: "12 ноября Олег попросил до пятницы оценить первый этап.",
+      follow_up: "13 ноября вы созвонились и согласовали сумму.",
+      reason: "Если этапы тоже согласовали, дело можно закрыть.",
+    },
     type: "request_to_me",
     text: "Обсудить с Олегом финансовые условия и этапы проекта",
     status: "open",
@@ -284,6 +289,7 @@ export function installFixtures(): void {
     return c ? { ...c, mode: (JSON.parse(String(init?.body)) as { mode: string }).mode } : null;
   });
   const types: Record<string, string[]> = {
+    unanswered: ["request_to_me", "question_to_me"],
     mine: ["promise_mine"],
     theirs: ["promise_theirs"],
     wait: ["request_to_me", "question_to_me"],
@@ -313,7 +319,7 @@ export function installFixtures(): void {
   });
   registerMock(/\/items$/, (u) => {
     const tab = u.searchParams.get("tab");
-    const closed = u.searchParams.get("closed") === "true";
+    const closed = u.searchParams.get("closed") === "true" || u.searchParams.get("archived") === "true";
     const items = scoped(u)
       .filter(({ x }) => !types[tab ?? ""] || types[tab ?? ""]!.includes(x.type))
       .filter(() => !closed)
@@ -322,6 +328,15 @@ export function installFixtures(): void {
         ...detail.item,
         id: k === 5 ? 42 : 300 + k,
         type: x.type,
+        explanation: k === 5 ? detail.item.explanation : k === 7 ? {
+          context: "9 ноября Андрей попросил данные, чтобы выставить счёт за аренду.",
+          follow_up: "Ты уточнил, на какое юрлицо оформить документы.",
+          reason: "Проверь, отправил ли ты реквизиты.",
+        } : k === 8 ? {
+          context: "11 ноября Вера прислала два варианта вывески для нового склада.",
+          follow_up: "",
+          reason: "Нужно выбрать вариант до начала печати.",
+        } : null,
         text: x.text,
         chat_title: x.chat,
         due_date: x.due ?? null,
@@ -334,7 +349,7 @@ export function installFixtures(): void {
   registerMock(/\/items\/42$/, () => detail);
   registerMock(/\/items\/\d+\/action$/, (_u, init) => {
     const body = JSON.parse(String(init?.body)) as { action: string };
-    const status = body.action === "done" ? "done" : body.action === "undo" ? "open" : "cancelled";
+    const status = body.action === "archive" ? "archived" : body.action === "done" ? "done" : body.action === "undo" ? "open" : "cancelled";
     return { item: { ...detail.item, status }, changed: true, conflict: false };
   });
   registerMock(/\/chats\/-?\d+\/messages$/, (u) => {

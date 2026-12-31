@@ -6,6 +6,7 @@ import { tg } from "../telegram";
 import type { Action, ActionResult, Item } from "../types";
 
 const DONE_TEXT: Record<Action, string> = {
+  archive: "В архиве",
   done: "Отметила: сделано",
   cancel: "Отменила",
   wrong: "Поняла, это не пункт",
@@ -115,6 +116,9 @@ export function ItemActions({ item, onChange }: { item: Item; onChange: (i: Item
         </button>
         <button className="btn" disabled={busy} onClick={() => act("cancel")}>
           Отменить
+        </button>
+        <button className="btn" disabled={busy} onClick={() => act("archive")}>
+          В архив
         </button>
         {item.status === "snoozed" ? (
           <button className="btn" disabled={busy} onClick={() => act("undo")}>

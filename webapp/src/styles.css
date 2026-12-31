@@ -171,7 +171,7 @@ a {
 /* --- Пункт --- */
 
 .with-actions {
-  padding-bottom: calc(132px + env(safe-area-inset-bottom));
+  padding-bottom: calc(172px + env(safe-area-inset-bottom));
 }
 
 .item-head {
@@ -443,13 +443,14 @@ a {
 
 .actions-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   max-width: 616px;
   margin: 0 auto;
 }
 
 .actions-row .btn {
-  flex: 1 1 0;
+  flex: 1 0 auto;
   min-width: 0;
   padding: 10px 4px;
   font-size: 15px;
@@ -535,6 +536,17 @@ a {
 .tab-pill[aria-selected="true"] {
   background: var(--button);
   color: var(--button-text);
+}
+
+.filters ~ p.hint {
+  margin: 0 16px 16px;
+  font-size: 14px;
+}
+
+@media (max-width: 430px) {
+  .filters .segmented button {
+    padding-inline: 8px;
+  }
 }
 
 .filters {
@@ -1094,4 +1106,52 @@ h3.section-head {
 .segmented.wide button {
   flex: 1 1 0;
   padding: 6px 4px;
+}
+
+/* Пояснение к одному делу в списке и над перепиской. */
+.row.explained {
+  gap: 7px;
+  padding-block: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.explained .row-title {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+}
+
+.row-with-check:has(.explained) .check {
+  align-self: flex-start;
+  min-height: 48px;
+  padding-top: 13px;
+}
+
+.item-explanation {
+  display: grid;
+  gap: 9px;
+  font-size: 15px;
+  line-height: 1.42;
+  color: color-mix(in srgb, var(--text) 82%, var(--hint));
+  overflow-wrap: anywhere;
+}
+
+.item-head .item-explanation {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+.item-next {
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.explained .row-meta {
+  margin-top: 3px;
+  font-size: 13px;
 }

@@ -5,6 +5,7 @@ from enum import StrEnum
 
 
 class ItemAction(StrEnum):
+    ARCHIVE = "archive"
     DONE = "done"
     CANCEL = "cancel"
     SNOOZE = "snooze"
@@ -25,8 +26,9 @@ TYPE_LABELS: dict[str, str] = {
 }
 
 _ACTIVE = frozenset({"open", "snoozed"})
-_CLOSED = frozenset({"done", "cancelled", "snoozed"})
+_CLOSED = frozenset({"done", "cancelled", "snoozed", "archived"})
 _TARGET = {
+    ItemAction.ARCHIVE: "archived",
     ItemAction.DONE: "done",
     ItemAction.CANCEL: "cancelled",
     ItemAction.SNOOZE: "snoozed",
@@ -38,7 +40,7 @@ def next_status(status: str, action: ItemAction) -> str | None:
     """Новый статус пункта после нажатия. None — нажатие ничего не меняет.
 
     Закрыть или отложить можно открытый и отложенный пункт (отложенный — отложить
-    заново). Вернуть — закрытый или отложенный.
+    заново). Вернуть — закрытый, архивный или отложенный.
     """
     if action is ItemAction.UNDO:
         return "open" if status in _CLOSED else None

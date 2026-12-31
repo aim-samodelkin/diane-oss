@@ -8,6 +8,13 @@ from diane.people.stats import Stats
 
 
 @dataclass(frozen=True)
+class Explanation:
+    context: str
+    follow_up: str
+    reason: str
+
+
+@dataclass(frozen=True)
 class ItemView:
     id: int
     type: str
@@ -21,6 +28,7 @@ class ItemView:
     snoozed_until: datetime | None
     suggested_done: bool
     closed_by: str | None = None
+    explanation: Explanation | None = None
     seen_at: datetime | None = None  # когда это было в переписке (конец эпизода)
     remind_at: datetime | None = None  # когда напомнить (пункты из пересылки)
 

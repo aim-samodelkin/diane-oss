@@ -157,7 +157,8 @@ class Item(Base):
             name="items_type_check",
         ),
         sa.CheckConstraint(
-            "status IN ('open', 'done', 'cancelled', 'snoozed')", name="items_status_check"
+            "status IN ('open', 'done', 'cancelled', 'snoozed', 'archived')",
+            name="items_status_check",
         ),
         sa.CheckConstraint("source IN ('analysis', 'forward')", name="items_source_check"),
         Index("items_status_type_idx", "status", "type"),
@@ -168,7 +169,9 @@ class Item(Base):
             "type",
             "dedup_key",
             unique=True,
-            postgresql_where=sa.text("status IN ('open', 'snoozed')"),
+            postgresql_where=sa.text(
+                "status IN ('open', 'snoozed') OR (status='archived' AND source='analysis')"
+            ),
         ),
         Index(
             "items_remind_idx",
@@ -188,6 +191,10 @@ class Item(Base):
     due_text: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="open")
     snoozed_until: Mapped[datetime | None] = mapped_column(_TS)
+    explanation: Mapped[dict[str, str] | None] = mapped_column(JSONB(none_as_null=True))
+    card_checked_at: Mapped[datetime | None] = mapped_column(_TS)
+    card_retry_at: Mapped[datetime | None] = mapped_column(_TS)
+    in_focus: Mapped[bool] = mapped_column(server_default=sa.false())
     dedup_key: Mapped[str] = mapped_column(Text)
     last_seen_episode_id: Mapped[int | None] = mapped_column(ForeignKey("episodes.id"))
     suggested_done_episode_id: Mapped[int | None] = mapped_column(ForeignKey("episodes.id"))
@@ -231,7 +238,7 @@ class Feedback(Base):
         ),
         sa.CheckConstraint(
             "kind IN ('done', 'cancel', 'snooze', 'wrong', 'undo', 'important',"
-            " 'not_important', 'bad_draft')",
+            " 'not_important', 'bad_draft', 'archive')",
             name="feedback_kind_check",
         ),
         Index("feedback_target_idx", "target_type", "target_id"),

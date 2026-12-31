@@ -19,7 +19,7 @@ const page = (ids: number[], total = ids.length) => ({
 test("ItemsScreen tabs switch", async () => {
   const user = userEvent.setup();
   const calls = mockApi({
-    "GET /items?tab=mine&closed=false&offset=0&limit=30": page([1]),
+    "GET /items?tab=focus&closed=false&offset=0&limit=30": page([1]),
     "GET /items?tab=wait&closed=false&offset=0&limit=30": page([2, 3]),
   });
   renderScreen(<ItemsScreen />);
@@ -34,8 +34,8 @@ test("ItemsScreen tabs switch", async () => {
 test("ItemsScreen closed toggle", async () => {
   const user = userEvent.setup();
   mockApi({
-    "GET /items?tab=mine&closed=false&offset=0&limit=30": page([1]),
-    "GET /items?tab=mine&closed=true&offset=0&limit=30": {
+    "GET /items?tab=focus&closed=false&offset=0&limit=30": page([1]),
+    "GET /items?tab=all&closed=true&offset=0&limit=30": {
       items: [item({ id: 9, text: "закрытый", status: "done" })],
       total: 1,
     },
@@ -49,7 +49,7 @@ test("ItemsScreen closed toggle", async () => {
 
 test("ItemsScreen row shows chat and due", async () => {
   mockApi({
-    "GET /items?tab=mine&closed=false&offset=0&limit=30": {
+    "GET /items?tab=focus&closed=false&offset=0&limit=30": {
       items: [item({ id: 1, due_date: "2026-11-13", suggested_done: true })],
       total: 1,
     },
@@ -63,7 +63,7 @@ test("ItemsScreen row shows chat and due", async () => {
 
 test("ItemsScreen tap opens item", async () => {
   const user = userEvent.setup();
-  mockApi({ "GET /items?tab=mine&closed=false&offset=0&limit=30": page([7]) });
+  mockApi({ "GET /items?tab=focus&closed=false&offset=0&limit=30": page([7]) });
   renderScreen(<ItemsScreen />);
   await user.click(await screen.findByRole("button", { name: /^пункт 7/ }));
   expect(screen.getByTestId("route")).toHaveTextContent('{"name":"item","id":7}');
@@ -72,8 +72,8 @@ test("ItemsScreen tap opens item", async () => {
 test("ItemsScreen loads more", async () => {
   const user = userEvent.setup();
   mockApi({
-    "GET /items?tab=mine&closed=false&offset=0&limit=30": page([1, 2], 3),
-    "GET /items?tab=mine&closed=false&offset=2&limit=30": page([3], 3),
+    "GET /items?tab=focus&closed=false&offset=0&limit=30": page([1, 2], 3),
+    "GET /items?tab=focus&closed=false&offset=2&limit=30": page([3], 3),
   });
   renderScreen(<ItemsScreen />);
   await screen.findByText("пункт 2");
@@ -83,16 +83,16 @@ test("ItemsScreen loads more", async () => {
 });
 
 test("ItemsScreen empty state", async () => {
-  mockApi({ "GET /items?tab=mine&closed=false&offset=0&limit=30": page([]) });
+  mockApi({ "GET /items?tab=focus&closed=false&offset=0&limit=30": page([]) });
   renderScreen(<ItemsScreen />);
-  expect(await screen.findByText(/Открытых пунктов нет/)).toBeInTheDocument();
+  expect(await screen.findByText(/Сейчас дел нет/)).toBeInTheDocument();
 });
 
 test("ItemsScreen chat filter", async () => {
   const user = userEvent.setup();
   const calls = mockApi({
     "GET /items?tab=all&closed=false&chat_id=-100&offset=0&limit=30": page([1]),
-    "GET /items?tab=mine&closed=false&offset=0&limit=30": page([1, 2]),
+    "GET /items?tab=focus&closed=false&offset=0&limit=30": page([1, 2]),
   });
   renderScreen(<ItemsScreen chatId={-100} filterTitle="Проект Альфа" />);
   await screen.findByText("пункт 1");
@@ -101,7 +101,7 @@ test("ItemsScreen chat filter", async () => {
   expect(await screen.findByText("пункт 2")).toBeInTheDocument();
 });
 
-const OPEN = "GET /items?tab=mine&closed=false&offset=0&limit=30";
+const OPEN = "GET /items?tab=focus&closed=false&offset=0&limit=30";
 
 test("ItemsScreen tabs show open counts", async () => {
   const c = (open: number, overdue = 0, today = 0) => ({ open, overdue, today });
@@ -168,7 +168,7 @@ test("ItemsScreen person filter", async () => {
   const user = userEvent.setup();
   const calls = mockApi({
     "GET /items?tab=all&closed=false&person_id=10&offset=0&limit=30": page([1]),
-    "GET /items?tab=mine&closed=false&offset=0&limit=30": page([1, 2]),
+    "GET /items?tab=focus&closed=false&offset=0&limit=30": page([1, 2]),
   });
   renderScreen(<ItemsScreen personId={10} filterTitle="Иван" />);
   await screen.findByText("пункт 1");
@@ -225,13 +225,13 @@ test("ItemsScreen load more after done does not skip items", async () => {
     [OPEN]: page([1, 2], 3),
     "POST /items/1/action": { item: done, changed: true, conflict: false },
     // на сервере пункт 1 закрыт: третий открытый теперь второй по счёту
-    "GET /items?tab=mine&closed=false&offset=1&limit=30": page([3], 2),
+    "GET /items?tab=focus&closed=false&offset=1&limit=30": page([3], 2),
   });
   renderScreen(<ItemsScreen />);
   await user.click(await screen.findByRole("button", { name: "Сделано: пункт 1" }));
   await user.click(await screen.findByRole("button", { name: "Показать ещё 1" }));
   expect(await screen.findByText("пункт 3")).toBeInTheDocument();
-  expect(calls.map((c) => c.path)).toContain("/items?tab=mine&closed=false&offset=1&limit=30");
+  expect(calls.map((c) => c.path)).toContain("/items?tab=focus&closed=false&offset=1&limit=30");
 });
 
 test("ItemsScreen snoozed items are not overdue", async () => {
@@ -245,4 +245,38 @@ test("ItemsScreen snoozed items are not overdue", async () => {
   await screen.findByText("отложенный");
   const heads = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
   expect(heads).toEqual(["Отложено"]);
+});
+
+test("starts with current items and can show older unanswered requests", async () => {
+  const user = userEvent.setup();
+  mockApi({
+    "GET /items?tab=focus&closed=false&offset=0&limit=30": page([91]),
+    "GET /items?tab=unanswered&closed=false&offset=0&limit=30": page([92]),
+  });
+  renderScreen(<ItemsScreen />);
+  expect(await screen.findByText("пункт 91")).toBeInTheDocument();
+  await user.click(screen.getByRole("tab", { name: "Без ответа" }));
+  expect(await screen.findByText("пункт 92")).toBeInTheDocument();
+});
+
+test("archive is separate from completed and has no quick completion", async () => {
+  const user = userEvent.setup();
+  mockApi({
+    [OPEN]: page([1]),
+    "GET /items?tab=all&closed=false&archived=true&offset=0&limit=30": {
+      items: [item({ id: 2, text: "Старый вопрос", status: "archived" })], total: 1,
+    },
+  });
+  renderScreen(<ItemsScreen />);
+  await screen.findByText("пункт 1");
+  await user.click(screen.getByRole("button", { name: "Архив" }));
+  expect(await screen.findByText("Старый вопрос")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Сделано:/ })).toBeNull();
+});
+
+test("shows context and next step in the list without opening an item", async () => {
+  const explanation = { context: "Оля ждёт смету.", follow_up: "Ты пообещал проверить цифры.", reason: "Осталось согласовать цену." };
+  mockApi({ [OPEN]: { items: [item({ explanation })], total: 1 } });
+  renderScreen(<ItemsScreen />);
+  for (const part of Object.values(explanation)) expect(await screen.findByText(part)).toBeVisible();
 });

@@ -1,6 +1,6 @@
 """Набор evals: выдуманные эпизоды → модель разбора → сверка с ожиданием.
 
-Запуск: `python -m diane.evals [--suite analysis|report|memory|agent|draft|forward|all]
+Запуск: `python -m diane.evals [--suite analysis|report|memory|agent|draft|forward|cards|all]
 [--cases …] [--case ИМЯ ...]`. `report` — «Главное» итога дня (`diane.evals_report`, кейсы
 `evals/report_cases`), `memory` — карточки, `agent` — вопросы агенту, `draft` — черновики
 ответов, `forward` — пункт из пересланного сообщения. Ходит в OpenRouter и тратит деньги
@@ -49,6 +49,7 @@ from diane.evals_report import (
 )
 from diane.llm.client import LLMClient, OpenRouterClient
 from diane.llm.types import LLMError
+from diane.processing import cards
 from diane.processing.analyze import (
     ATTEMPTS,
     PROMPT_FILE,
@@ -405,10 +406,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m diane.evals", description=__doc__)
     parser.add_argument(
         "--suite",
-        choices=("analysis", "report", "memory", "agent", "draft", "forward", "all"),
+        choices=("analysis", "report", "memory", "agent", "draft", "forward", "cards", "all"),
         default="analysis",
         help="разбор эпизодов, «Главное» итога, карточки людей, вопросы агенту, черновики, "
-        "пункты из пересылки или всё",
+        "пункты из пересылки, пояснения к делам или всё",
     )
     parser.add_argument("--cases", type=Path, default=None, help="папка с кейсами *.yaml")
     parser.add_argument(
@@ -433,7 +434,58 @@ def main(argv: list[str] | None = None) -> int:
         codes.append(_main_draft(args, s))
     if args.suite in ("forward", "all"):
         codes.append(_main_forward(args, s))
+    if args.suite in ("cards", "all"):
+        codes.append(_main_cards(args, s))
     return max(codes)
+
+
+async def run_card_cases(client: LLMClient, s: EvalSettings, path: Path, names: list[str]) -> int:
+    passed = total = 0
+    for case in yaml.safe_load(path.read_text()):
+        if names and case["name"] not in names:
+            continue
+        total += 1
+        src = cards.CardInput(1, 1, case["task"], case["origin"], case["messages"], False)
+        try:
+            result = await client.complete(
+                cards.build_request(src, s, datetime(2026, 11, 16, tzinfo=ZoneInfo(s.timezone)))
+            )
+            card = cards.parse_card(result.content, src)
+        except LLMError:
+            card = None
+        if not card:
+            print(f"{case['name']}: ответ не прошёл проверку")
+            continue
+        text = " ".join([card.context, card.follow_up, card.reason]).lower()
+        if (
+            case["subject"] in text
+            and case["forbidden"] not in text
+            and bool(card.follow_up) == case["continuation"]
+        ):
+            passed += 1
+        else:
+            print(
+                f"{case['name']}: тема {case['subject'] in text}, "
+                f"лишнее {case['forbidden'] in text}, продолжение {bool(card.follow_up)}"
+            )
+    print(f"Пояснения к делам: {passed}/{total}")
+    if not total:
+        return 2
+    return 0 if passed == total else 1
+
+
+def _main_cards(args: argparse.Namespace, s: EvalSettings) -> int:
+    path = args.cases if args.suite == "cards" and args.cases else Path("evals/item_cards.yaml")
+    client = make_client(s)
+
+    async def run() -> int:
+        try:
+            return await run_card_cases(client, s, path, args.case)
+        finally:
+            if isinstance(client, OpenRouterClient):
+                await client.aclose()
+
+    return asyncio.run(run())
 
 
 def _main_forward(args: argparse.Namespace, s: EvalSettings) -> int:

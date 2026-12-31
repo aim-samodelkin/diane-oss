@@ -55,6 +55,10 @@ async def test_new_items_window(repo: Repo, prepo: ProcessingRepo, rrepo: Report
     await sql(repo, "UPDATE items SET created_at = :t", t=NOW - timedelta(hours=2))
     await _created(repo, c, NOW - timedelta(days=2))
     got = await rrepo.new_items(START, END, LOOKBACK)
+    assert [v.id for v in got] == [a]
+    assert await sql(repo, "select status from items where id=:key", key=b) == [("archived",)]
+    await sql(repo, "update items set status='open' where id=:key", key=b)
+    got = await rrepo.new_items(START, END, LOOKBACK)
     assert [v.id for v in got] == [a, b]
     assert all(v.seen_at == NOW - timedelta(hours=3) for v in got)
 

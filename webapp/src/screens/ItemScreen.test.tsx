@@ -239,3 +239,16 @@ test("ItemScreen uses Telegram MainButton for done", async () => {
   expect(await screen.findByText("Отметила: сделано")).toBeInTheDocument();
   expect(main.hide).toHaveBeenCalled();
 });
+
+test("owner can undo an automatic completion", async () => {
+  show(detail({ item: item({ status: "done", closed_by: "auto" }) }));
+  expect(await screen.findByText("Закрыла Дайана")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Вернуть/ })).toBeInTheDocument();
+});
+
+test("shows the item's own explanation above the episode", async () => {
+  const explanation = { context: "Оля ждёт смету.", follow_up: "", reason: "Нужно уточнить цену." };
+  show(detail({ item: item({ explanation }) }));
+  expect(await screen.findByText(explanation.context)).toBeVisible();
+  expect(screen.getByText(explanation.reason)).toBeVisible();
+});

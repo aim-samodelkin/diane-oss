@@ -63,6 +63,7 @@ from diane.people.memory import update_cards
 from diane.people.weekly import TEMPLATE_FILE as WEEKLY_TEMPLATE_FILE
 from diane.people.weekly import load_weekly_template
 from diane.processing.analyze import PROMPT_FILE, AnalyzeDeps, Outcome, analyze_episode
+from diane.processing.cards import refresh_cards
 from diane.processing.episodes import EpisodeConfig, build_episodes
 from diane.processing.schema import EpisodeAnalysis, strict_schema
 from diane.reports.build import ReportDeps
@@ -516,6 +517,23 @@ def _weekly_job(settings: Settings, stores: Stores, notifier: BotNotifier) -> We
     return WeeklyJob(stores.people, stores.reports, notifier, settings, template)
 
 
+async def _card_loop(stores: Stores, deps: WorkerDeps) -> None:
+    if (
+        stores.cards is None
+        or not deps.settings.analysis_enabled
+        or not deps.settings.item_card_batch
+    ):
+        return
+    while True:
+        try:
+            count = await refresh_cards(stores.cards, deps.llm, deps.settings, deps.clock())
+            if count:
+                log.info("Обновлено пояснений к делам: %s", count)
+        except Exception as exc:
+            log.warning("Пояснения к делам: %s", type(exc).__name__)
+        await asyncio.sleep(deps.settings.worker_interval)
+
+
 async def serve(
     settings: Settings,
     stores: Stores,
@@ -557,12 +575,15 @@ async def serve(
     log.info("worker запущен, разбор %s", "включён" if effective.analysis_enabled else "выключен")
     # heartbeat — отдельной задачей: долгий тик (медленная модель) не выглядит простоем
     beats = asyncio.create_task(beat_loop(stores.ops, "worker", settings.health_beat_seconds))
+    cards = asyncio.create_task(_card_loop(stores, deps))
     try:
         while True:
             await tick(deps, cfg, effective, state)
             await sleep(settings.worker_interval)
     finally:
         beats.cancel()
+        cards.cancel()
+        await asyncio.gather(cards, return_exceptions=True)
         if client is not None:
             await client.aclose()
         if notifier is not None:
