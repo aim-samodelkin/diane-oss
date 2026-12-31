@@ -1,19 +1,21 @@
 # Запуск своего экземпляра
 
-Одна установка обслуживает одного владельца. Используй свой бот, сессию и новую базу. Для этой инструкции нужен Linux-хост с Git, Make, OpenSSL, Docker Engine и Docker Compose v2. Для Mini App укажи публичный DNS-адрес этого хоста и открой входящие TCP-порты 80 и 443 для Caddy. Postgres и внутренние API остаются в сети Compose. [Установка Docker Engine](https://docs.docker.com/engine/install/) · [HTTPS в Caddy](https://caddyserver.com/docs/automatic-https)
+Одна установка обслуживает одного владельца. Используй свой бот, сессию и новую базу. Для этой инструкции нужен Linux-хост с Git, Make, Python 3.9+, curl, Docker Engine и Docker Compose v2. Для Mini App укажи публичный DNS-адрес этого хоста и открой входящие TCP-порты 80 и 443 для Caddy. Postgres и внутренние API остаются в сети Compose. [Установка Docker Engine](https://docs.docker.com/engine/install/) · [HTTPS в Caddy](https://caddyserver.com/docs/automatic-https)
 
 ## 1. Настройки
 
-Задай `REPO_URL` адресом репозитория и выполни на сервере.
+[Установка вместе с агентом](install-agent.md) · [Обновление существующей установки](#обновление-и-бэкапы)
+
+Для новой установки направь DNS на сервер. Проверь, что порты 80 и 443 свободны. На сервере замени `diane.example.com` своим доменом без `https://` и пути.
 
 ```bash
-git clone "$REPO_URL" diane
+git clone https://github.com/aim-samodelkin/diane-oss.git diane
 cd diane
-install -m 600 .env.example .env
-instance_suffix=$(openssl rand -hex 8)
-printf '\nCOMPOSE_PROJECT_NAME=diane-%s\nDIANE_IMAGE=diane:%s\n' "$instance_suffix" "$instance_suffix" >> .env
+python3 deploy/server/init_instance.py diane.example.com
 sudo install -d -m 700 -o 1000 -g 1000 secrets
 ```
+
+Команда создаёт `.env` с правами `600`, генерирует пароль базы и заполняет первые пять строк таблицы ниже. Существующий `.env` или каталог `secrets` остановит настройку. Если прервался, продолжи с последнего успешного шага. Сохрани пароль и каталог сессии на месте.
 
 Имя Compose и тег образа выделяют этой установке свои контейнеры, сеть, тома и образ.
 Базовая установка занимает порты 80 и 443. Если они уже заняты, нужен отдельный хост
@@ -21,11 +23,11 @@ sudo install -d -m 700 -o 1000 -g 1000 secrets
 
 Контейнер читает и записывает файл сессии от UID 1000. Если задашь свой каталог в `DIANE_SECRETS_DIR`, создай его с теми же правами. Если копируешь проект на другой хост, начни с пустого каталога сессии.
 
-Впиши в `.env` свои значения.
+При желании задай имя, папку и расписание в `.env`. По умолчанию итог приходит в 21:00 по Москве.
 
 | Переменная | Что указать |
 |---|---|
-| `POSTGRES_PASSWORD` | Новый пароль, например из `openssl rand -hex 32` |
+| `POSTGRES_PASSWORD` | Случайный пароль, уже создан |
 | `DATABASE_URL` | `postgresql+asyncpg://diane:ПАРОЛЬ@postgres:5432/diane` с тем же паролем |
 | `ENVIRONMENT` | `prod` |
 | `DIANE_DOMAIN` | Твой DNS-адрес, например `diane.example.com` |
@@ -38,6 +40,8 @@ sudo install -d -m 700 -o 1000 -g 1000 secrets
 
 ## 2. Вход и запуск
 
+Выполняй команды в Bash. После запуска reader загрузит до 30 дней истории личных чатов и подходящих групп и соберёт статистику личных чатов за 12 месяцев. До запуска можно изменить `BACKFILL_DAYS`, `TRACKING_EXCLUDED_IDS` и `META_BACKFILL_ENABLED` в `.env`.
+
 ```bash
 docker compose config --quiet
 docker compose build api
@@ -45,12 +49,19 @@ make migrate
 docker compose run --rm --no-deps login
 ```
 
-В Telegram на телефоне открой **Настройки → Устройства → Подключить устройство** и отсканируй QR-код из терминала. Введи пароль 2FA, если он включён. Команда покажет ID вошедшего аккаунта. Запиши это число в `OWNER_TELEGRAM_ID` в `.env`. Если уже указал ID, команда проверит совпадение до записи сессии. Для входа по коду доступен `docker compose run --rm --no-deps login --method code`.
+В Telegram на телефоне открой **Настройки → Устройства → Подключить устройство** и отсканируй QR-код из терминала. Введи пароль 2FA, если он включён. Команда покажет ID вошедшего аккаунта. Запиши число в `OWNER_TELEGRAM_ID` через команду ниже в том же терминале.
+
+```bash
+read -r -p 'ID аккаунта из результата входа: ' owner_id
+[[ "$owner_id" =~ ^[1-9][0-9]*$ ]] && printf 'OWNER_TELEGRAM_ID=%s\n' "$owner_id" | python3 deploy/server/update_env.py .env
+```
+
+Убедись, что команда обновила один ключ. Если уже указал ID, команда проверит совпадение до записи сессии. Для входа по коду доступен `docker compose run --rm --no-deps login --method code`.
 
 ```bash
 docker compose up -d
 docker compose ps
-docker compose logs --tail=80 reader bot
+docker compose exec -T api alembic current
 curl -fsS "https://diane.example.com/health"
 ```
 

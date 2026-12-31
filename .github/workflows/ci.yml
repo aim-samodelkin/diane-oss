@@ -69,10 +69,8 @@ jobs:
           COMPOSE_PROJECT_NAME: diane-smoke
           DIANE_IMAGE: diane:ci
         run: |
-          cp .env.example .env
-          cat >> .env <<'ENV'
-          POSTGRES_PASSWORD=compose-smoke
-          DATABASE_URL=postgresql+asyncpg://diane:compose-smoke@postgres:5432/diane
+          python3 deploy/server/init_instance.py diane.example.org
+          python3 deploy/server/update_env.py .env <<'ENV'
           DIANE_DOMAIN=localhost
           WEBAPP_URL=https://localhost/app/
           TELEGRAM_BOT_TOKEN=compose-smoke
