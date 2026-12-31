@@ -69,10 +69,8 @@ jobs:
           COMPOSE_PROJECT_NAME: diane-smoke
           DIANE_IMAGE: diane:ci
         run: |
-          cp .env.example .env
-          cat >> .env <<'ENV'
-          POSTGRES_PASSWORD=compose-smoke
-          DATABASE_URL=postgresql+asyncpg://diane:compose-smoke@postgres:5432/diane
+          python3 deploy/server/init_instance.py diane.example.org
+          python3 deploy/server/update_env.py .env <<'ENV'
           DIANE_DOMAIN=localhost
           WEBAPP_URL=https://localhost/app/
           TELEGRAM_BOT_TOKEN=compose-smoke
@@ -85,6 +83,13 @@ jobs:
           docker compose config --quiet
           make migrate
           docker compose run --rm --no-deps login --help
+          # Проверяем HTTPS на свободном порту runner, не занимая системные 80/443.
+          cat > docker-compose.override.yml <<'YAML'
+          services:
+            caddy:
+              ports: !override
+                - "127.0.0.1::443"
+          YAML
           docker compose up -d api caddy
           docker compose exec -T api python - <<'PY'
           import hashlib
@@ -122,7 +127,9 @@ jobs:
           with urlopen(request, timeout=2) as response:
               assert json.load(response) == {"user_id": 12345678, "tz": "Europe/Berlin"}
           PY
-          curl -kfsS --retry 8 --retry-connrefused --retry-max-time 30 https://localhost/health
+          https_port=$(docker compose port caddy 443 | cut -d: -f2)
+          test -n "$https_port"
+          curl -4kfsS --retry 8 --retry-connrefused --retry-max-time 30 "https://localhost:$https_port/health"
       - if: always()
         run: if [ -f .env ]; then docker compose -p diane-smoke down -v; fi
 
