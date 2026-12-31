@@ -8,7 +8,7 @@ export type ItemType =
   | "decision"
   | "deadline";
 
-export type ItemStatus = "open" | "done" | "cancelled" | "snoozed";
+export type ItemStatus = "open" | "done" | "cancelled" | "snoozed" | "archived";
 
 export interface Item {
   id: number;
@@ -21,6 +21,7 @@ export interface Item {
   due_date: string | null;
   due_text: string | null;
   snoozed_until: string | null;
+  explanation?: { context: string; follow_up: string; reason: string } | null;
   suggested_done: boolean;
   closed_by: string | null;
   seen_at: string | null;
@@ -61,7 +62,7 @@ export interface ItemDetail {
   link: string | null;
 }
 
-export type Action = "done" | "cancel" | "wrong" | "undo" | "snooze";
+export type Action = "done" | "cancel" | "wrong" | "undo" | "snooze" | "archive";
 
 export interface ActionResult {
   item: Item;

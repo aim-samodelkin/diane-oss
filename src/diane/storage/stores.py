@@ -8,6 +8,7 @@ from diane.config import Settings
 from diane.db import create_engine, create_session_factory
 from diane.storage.agent import AgentRepo
 from diane.storage.alerts import AlertsRepo
+from diane.storage.cards import CardRepo
 from diane.storage.items import ItemsRepo
 from diane.storage.ops import OpsRepo
 from diane.storage.people import PeopleRepo
@@ -26,6 +27,7 @@ class Stores:
     search: SearchRepo
     agent: AgentRepo
     alerts: AlertsRepo | None = None
+    cards: CardRepo | None = None
 
 
 @asynccontextmanager
@@ -35,6 +37,7 @@ async def open_stores(settings: Settings) -> AsyncIterator[Stores]:
         sf = create_session_factory(engine)
         yield Stores(
             processing=ProcessingRepo(sf),
+            cards=CardRepo(sf),
             items=ItemsRepo(sf),
             reports=ReportsRepo(sf),
             ops=OpsRepo(sf),

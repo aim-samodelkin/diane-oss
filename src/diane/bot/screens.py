@@ -77,8 +77,10 @@ def help_screen() -> Screen:
 
 
 def _status_line(v: ItemView, tz: ZoneInfo) -> str | None:
+    if v.status == "archived":
+        return "В архиве"
     if v.status == "done":
-        return "✓ Сделано"
+        return "✓ Закрыла Дайана" if v.closed_by == "auto" else "✓ Сделано"
     if v.status == "cancelled":
         return "✗ Не то" if v.closed_by == "wrong" else "✗ Отменено"
     if v.status == "snoozed" and v.snoozed_until is not None:
@@ -92,6 +94,12 @@ def _card_text(v: ItemView, tz: ZoneInfo, today: date | None) -> str:
         f"<b>{escape(label)}</b> · {escape(_short(v.chat_title, 60))}",
         escape(_short(v.text, 1000)),
     ]
+    if v.explanation:
+        card = v.explanation
+        lines.append("")
+        lines.extend(escape(t) for t in (card.context, card.follow_up) if t)
+        if card.reason:
+            lines.append(f"<b>{escape(card.reason)}</b>\n")
     if v.due_date is not None:
         lines.append(f"Срок: {due_phrase(v.due_date, today)}")
     # дата переписки, а не разбора: пункты из загруженной истории разобраны позже

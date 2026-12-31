@@ -123,8 +123,16 @@ class FakeMiniApp:
         offset: int,
         limit: int,
         person_id: int | None = None,
+        archived: bool = False,
     ) -> tuple[list[ItemView], int]:
-        self.calls.append(("items", (types, closed, chat_id, offset, limit, person_id)))
+        self.calls.append(
+            ("archive" if archived else "items", (types, closed, chat_id, offset, limit, person_id))
+        )
+        views = [d.item for d in self.details.values()]
+        return views, len(views)
+
+    async def priorities(self, *args: object) -> tuple[list[ItemView], int]:
+        self.calls.append(("priorities", args))
         views = [d.item for d in self.details.values()]
         return views, len(views)
 

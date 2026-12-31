@@ -546,3 +546,21 @@ async def test_person_label_missing_does_not_write(app: FastAPI, client: httpx.A
         "/api/v1/app/people/99/label", json={"label": "ignore"}, headers=auth_header()
     )
     assert r.status_code == 404 and people.labels == []
+
+
+@pytest.mark.parametrize("tab", ["focus", "unanswered"])
+async def test_priority_list(tab: str, app: FastAPI, client: httpx.AsyncClient) -> None:
+    url = f"/api/v1/app/items?tab={tab}&offset=3&limit=5"
+    r = await client.get(url, headers=auth_header())
+    assert r.status_code == 200
+    name, args = app.state.miniapp.calls[0]
+    assert name == "priorities" and args[0] == tab and args[-2:] == (3, 5)
+    assert (await client.get(url + "&closed=true", headers=auth_header())).status_code == 422
+
+
+async def test_archive_filter(app: FastAPI, client: httpx.AsyncClient) -> None:
+    url = "/api/v1/app/items?archived=true"
+    assert (await client.get(url + "&tab=mine", headers=auth_header())).status_code == 200
+    assert app.state.miniapp.calls[0][0] == "archive"
+    for extra in ("&closed=true", "&tab=focus", "&tab=unanswered"):
+        assert (await client.get(url + extra, headers=auth_header())).status_code == 422

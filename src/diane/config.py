@@ -122,7 +122,15 @@ class Settings(AnalysisSettings):
 
     # Разбор эпизодов. Выключен, пока владелец не разрешит.
     analysis_enabled: bool = False
+    auto_close_confirmed: bool = True
+    focus_recent_days: int = Field(default=3, ge=1)
+    focus_due_days: int = Field(default=7, ge=0)
     analysis_min_chars: int = Field(default=15, ge=0)
+    item_card_batch: int = Field(default=4, ge=0, le=20)
+    item_card_max_per_day: int = Field(default=100, ge=0)
+    item_card_refresh_minutes: int = Field(default=10, ge=1)
+    item_card_messages: int = Field(default=48, ge=12, le=150)
+    item_card_chars: int = Field(default=500, ge=100, le=1500)
     analysis_batch: int = Field(default=20, ge=1)
     analysis_concurrency: int = Field(default=4, ge=1, le=8)
     analysis_max_attempts: int = Field(default=3, ge=1)

@@ -64,6 +64,19 @@ class MiniAppStore(Protocol):
         offset: int,
         limit: int,
         person_id: int | None = None,
+        archived: bool = False,
+    ) -> tuple[list[ItemView], int]: ...
+
+    async def priorities(
+        self,
+        tab: Literal["focus", "unanswered"],
+        now: datetime,
+        recent: timedelta,
+        due_days: int,
+        chat_id: int | None,
+        person_id: int | None,
+        offset: int,
+        limit: int,
     ) -> tuple[list[ItemView], int]: ...
 
     async def open_counts(
@@ -198,7 +211,7 @@ TABS: dict[str, list[str] | None] = {
     "wait": ["request_to_me", "question_to_me"],
     "all": None,
 }
-Tab = Literal["mine", "theirs", "wait", "all"]
+Tab = Literal["mine", "theirs", "wait", "all", "focus", "unanswered"]
 
 
 @dataclass(frozen=True)
@@ -210,14 +223,35 @@ class ItemsPage:
 @router.get("/items")
 async def items_list(
     repo: MiniApp,
+    settings: SettingsDep,
+    clock: Clock,
     tab: Tab = "all",
     closed: bool = False,
+    archived: bool = False,
     chat_id: int | None = None,
     person_id: int | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
 ) -> ItemsPage:
-    views, total = await repo.items(TABS[tab], closed, chat_id, offset, limit, person_id)
+    if archived and (closed or tab in ("focus", "unanswered")):
+        raise HTTPException(422, "incompatible_archive_filter")
+    if tab in ("focus", "unanswered"):
+        if closed:
+            raise HTTPException(422, "open_items_only")
+        views, total = await repo.priorities(
+            tab,
+            clock().astimezone(ZoneInfo(settings.timezone)),
+            timedelta(days=settings.focus_recent_days),
+            settings.focus_due_days,
+            chat_id,
+            person_id,
+            offset,
+            limit,
+        )
+    else:
+        views, total = await repo.items(
+            TABS[tab], closed, chat_id, offset, limit, person_id, archived=archived
+        )
     return ItemsPage(items=views, total=total)
 
 
@@ -266,7 +300,7 @@ async def chat_messages(
 
 
 class ActionIn(BaseModel):
-    action: Literal["done", "cancel", "wrong", "undo", "snooze"]
+    action: Literal["done", "cancel", "wrong", "undo", "snooze", "archive"]
     snooze_days: Literal[1, 3, 7] | None = None
 
     @model_validator(mode="after")

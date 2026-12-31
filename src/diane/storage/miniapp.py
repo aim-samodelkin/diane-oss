@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import aliased
 
 from diane.miniapp.links import message_link
 from diane.miniapp.views import (
@@ -164,16 +165,21 @@ class MiniAppRepo:
         offset: int,
         limit: int,
         person_id: int | None = None,
+        archived: bool = False,
     ) -> tuple[list[ItemView], int]:
         """Пункты списка. Открытые (open, snoozed): сначала с ближним сроком, потом новые.
         Закрытые (done, cancelled): недавно закрытые первыми. `types` None — все типы.
         `person_id` — пункты с человеком: из его личного чата и где он участник."""
-        statuses = ("done", "cancelled") if closed else ("open", "snoozed")
+        statuses: tuple[str, ...] = ("done", "cancelled") if closed else ("open", "snoozed")
+        if archived:
+            statuses = ("archived",)
         where = [Item.status.in_(statuses), *_scope(chat_id, person_id)]
         if types is not None:
             where.append(Item.type.in_(list(types)))
         order = (
-            (Item.closed_at.desc().nulls_last(), Item.id.desc())
+            (Item.created_at.desc(), Item.id.desc())
+            if archived
+            else (Item.closed_at.desc().nulls_last(), Item.id.desc())
             if closed
             else (Item.due_date.asc().nulls_last(), Item.created_at.desc(), Item.id.desc())
         )
@@ -182,6 +188,88 @@ class MiniAppRepo:
             views = [to_view(i, title, seen) for i, title, seen in await s.execute(stmt)]
             total = (await s.execute(sa.select(sa.func.count()).where(*where))).scalar_one()
         return views, int(total)
+
+    async def priorities(
+        self,
+        tab: Literal["focus", "unanswered"],
+        now: datetime,
+        recent: timedelta,
+        due_days: int,
+        chat_id: int | None,
+        person_id: int | None,
+        offset: int,
+        limit: int,
+    ) -> tuple[list[ItemView], int]:
+        """На старте показываем актуальные дела. Старые вопросы без ответа доступны отдельно."""
+        where = [Item.status == "open", *_scope(chat_id, person_id)]
+        src = aliased(Message)
+
+        def no_follow_up(*, outgoing: bool) -> sa.ColumnElement[bool]:
+            return sa.and_(
+                Chat.kind == "private",
+                sa.exists().where(
+                    src.chat_id == Item.chat_id,
+                    src.message_id == Item.source_message_id,
+                    ~src.deleted,
+                    src.is_outgoing.is_(outgoing),
+                    ~sa.exists().where(
+                        Message.chat_id == src.chat_id,
+                        Message.is_outgoing,
+                        ~Message.deleted,
+                        sa.tuple_(Message.date, Message.message_id)
+                        > sa.tuple_(src.date, src.message_id),
+                    ),
+                ),
+            )
+
+        if tab == "unanswered":
+            where.extend(
+                [Item.type.in_(("request_to_me", "question_to_me")), no_follow_up(outgoing=False)]
+            )
+        else:
+            last = aliased(Episode)
+            since = now - recent
+            active = sa.or_(
+                Episode.end_at >= since,
+                sa.exists().where(last.id == Item.last_seen_episode_id, last.end_at >= since),
+            )
+            where.append(
+                sa.or_(
+                    sa.and_(
+                        Item.type == "promise_mine",
+                        Item.due_date < now.date(),
+                        no_follow_up(outgoing=True),
+                    ),
+                    Item.in_focus,
+                    Item.source == "forward",
+                    Item.remind_at.is_not(None),
+                    Item.snoozed_until >= since,
+                    Item.due_date.between(now.date(), now.date() + timedelta(days=due_days)),
+                    sa.and_(
+                        Item.type.in_(
+                            ("promise_mine", "request_to_me", "question_to_me", "deadline")
+                        ),
+                        Item.suggested_done_episode_id.is_(None),
+                        sa.or_(
+                            active,
+                            Item.due_date.between(since.date(), now.date()),
+                            sa.and_(Item.due_date < now.date(), Episode.importance == 3),
+                        ),
+                    ),
+                )
+            )
+        base = view_stmt().where(*where)
+        stmt = (
+            base.order_by(Item.due_date.asc().nulls_last(), Episode.end_at.desc(), Item.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        async with self._sf() as s:
+            views = [to_view(*r) for r in await s.execute(stmt)]
+            total = await s.scalar(
+                sa.select(sa.func.count()).select_from(base.with_only_columns(Item.id).subquery())
+            )
+        return views, int(total or 0)
 
     async def open_counts(
         self, chat_id: int | None, person_id: int | None, today: date

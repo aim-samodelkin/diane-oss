@@ -173,6 +173,8 @@ async def _items(repo: Repo, prepo: ProcessingRepo) -> dict[str, int]:
         "req": await item(repo, prepo, 3, "req", "request_to_me", chat_id=-1002),
         "q": await item(repo, prepo, 4, "q", "question_to_me", chat_id=-1002),
     }
+    # Владелец вернул чужое обещание из архива, в выборке все четыре типа.
+    await sql(repo, "UPDATE items SET status='open' WHERE id=:key", key=ids["theirs"])
     return ids
 
 
@@ -480,3 +482,42 @@ async def test_episode_by_id(repo: Repo, prepo: ProcessingRepo, mrepo: MiniAppRe
     assert [m.message_id for m in view.messages] == [1, 2, 3]
     assert view.messages[2].outgoing and view.messages[2].sender_name is None
     assert await mrepo.episode(ep + 1000) is None
+
+
+async def test_focus_and_unanswered(repo: Repo, prepo: ProcessingRepo, mrepo: MiniAppRepo) -> None:
+    from dbhelpers import item
+
+    await chat(repo, kind=ChatKind.PRIVATE)
+    old = NOW - timedelta(days=21)
+    question = await item(repo, prepo, 1, "q", "question_to_me", end_at=old)
+    await sql(repo, "update items set source_message_id=1")
+    await item(repo, prepo, 2, "old", end_at=old + timedelta(days=1))
+    due = await item(
+        repo, prepo, 3, "due", "decision", due=NOW.date(), end_at=old + timedelta(days=2)
+    )
+    fresh = await item(repo, prepo, 4, "fresh", "request_to_me")
+
+    async def ids(view: str) -> set[int]:
+        rows, n = await mrepo.priorities(view, NOW, timedelta(days=3), 7, None, None, 0, 30)
+        assert n == len(rows)
+        return {r.id for r in rows}
+
+    assert await ids("focus") == {fresh, due}
+    assert await ids("unanswered") == {question}
+    await msg(repo, 5, NOW, outgoing=True)
+    assert not await ids("unanswered")
+    assert (await mrepo.items(None, False, None, 0, 30))[1] == 4
+
+
+async def test_old_unanswered_promise_is_visible(
+    repo: Repo, prepo: ProcessingRepo, mrepo: MiniAppRepo
+) -> None:
+    from dbhelpers import item
+
+    await chat(repo, kind=ChatKind.PRIVATE)
+    old = NOW - timedelta(days=21)
+    i = await item(repo, prepo, 1, "call", end_at=old, due=old.date())
+    await sql(repo, "update messages set is_outgoing=true")
+    await sql(repo, "update items set source_message_id=1")
+    rows, _ = await mrepo.priorities("focus", NOW, timedelta(days=3), 7, None, None, 0, 30)
+    assert [r.id for r in rows] == [i]

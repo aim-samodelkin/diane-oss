@@ -19,6 +19,8 @@ import type { ActionResult, Item, ItemsCounts, ItemsPage } from "../types";
 const PAGE = 30;
 
 const TABS = [
+  { key: "focus", label: "Сейчас" },
+  { key: "unanswered", label: "Без ответа" },
   { key: "mine", label: "Я обещал" },
   { key: "wait", label: "Меня просят" },
   { key: "theirs", label: "Мне обещали" },
@@ -47,9 +49,9 @@ function scope(f: ItemsFilter | null): string {
   return f.kind === "chat" ? `chat_id=${f.id}` : `person_id=${f.id}`;
 }
 
-function query(tab: Tab, closed: boolean, f: ItemsFilter | null, offset: number): string {
+function query(tab: Tab, closed: boolean, archived: boolean, f: ItemsFilter | null, offset: number): string {
   const s = scope(f);
-  return `/items?tab=${tab}&closed=${closed}${s ? `&${s}` : ""}&offset=${offset}&limit=${PAGE}`;
+  return `/items?tab=${tab}&closed=${closed}${archived ? "&archived=true" : ""}${s ? `&${s}` : ""}&offset=${offset}&limit=${PAGE}`;
 }
 
 let toastIds = 1;
@@ -63,15 +65,17 @@ export function ItemsScreen({ chatId, personId, filterTitle }: Props) {
         : null;
   const { tz } = useMe();
   // пункты одного чата или человека — сразу все типы
-  const [tab, setTab] = useState<Tab>(start ? "all" : "mine");
+  const [tab, setTab] = useState<Tab>(start ? "all" : "focus");
   const revealed = useRevealed();
-  const [closed, setClosed] = useState(false);
+  const [status, setStatus] = useState<"open" | "closed" | "archived">("open");
+  const closed = status === "closed";
+  const archived = status === "archived";
   const [filter, setFilter] = useState(start);
   const [picking, setPicking] = useState(false);
   const [attempt, setAttempt] = useState(0);
   /** Перезагрузить список: после «Отменить» пункт снова открыт, его место — в порядке сервера. */
   const [reload, setReload] = useState(0);
-  const key = query(tab, closed, filter, 0);
+  const key = query(tab, closed, archived, filter, 0);
   const [data, setData] = useState<{ key: string; items: Item[]; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // состояние «Показать ещё» — для своего списка; сменился список — снова idle
@@ -179,8 +183,8 @@ export function ItemsScreen({ chatId, personId, filterTitle }: Props) {
 
   function pick(f: ItemsFilter | null) {
     setFilter(f);
-    // с человеком или чатом нужны все пункты сразу, без фильтра — свои
-    setTab(f ? "all" : "mine");
+    // С человеком или чатом открываем все пункты.
+    setTab(f || status !== "open" ? "all" : "focus");
     setPicking(false);
   }
 
@@ -191,22 +195,29 @@ export function ItemsScreen({ chatId, personId, filterTitle }: Props) {
   const total = ready ? ready.total - (ready.items.length - visible.length) : 0;
   const left = ready ? ready.total - ready.items.length : 0;
   const today = todayIn(tz);
-  const groups = closed
+  const groups = archived
+    ? [{ key: "archived", label: "В архиве", items: visible }]
+    : closed
     ? [{ key: "closed", label: "Закрытые", items: visible }]
     : GROUPS.map((g) => ({
         ...g,
         items: visible.filter((i) => dueGroup(i.due_date, today, i.status === "snoozed") === g.key),
       }));
   // в заголовке группы — сколько всего, а не сколько загружено (счётчики с сервера)
-  const groupCount = (g: string): number | undefined =>
-    closed ? undefined : g === "overdue" ? counts?.[tab].overdue : g === "today" ? counts?.[tab].today : undefined;
-  const showType = tab === "all" || tab === "wait";
+  const groupCount = (g: string): number | undefined => {
+    if (status !== "open" || tab === "focus" || tab === "unanswered") return undefined;
+    if (g === "overdue" || g === "today") return counts?.[tab][g];
+    return undefined;
+  };
+  const showType = tab !== "mine" && tab !== "theirs";
 
   return (
     <main className="screen with-tabbar">
       <div className="tabs" role="tablist" aria-label="Какие пункты">
         {TABS.map((t) => {
-          const n = counts?.[t.key]?.open;
+          const special = t.key === "focus" || t.key === "unanswered";
+          if (special && status !== "open") return null;
+          const n = special || archived ? undefined : counts?.[t.key]?.open;
           return (
             <button
               key={t.key}
@@ -228,11 +239,26 @@ export function ItemsScreen({ chatId, personId, filterTitle }: Props) {
       </div>
       <div className="filters">
         <div className="segmented" role="group" aria-label="Статус">
-          <button aria-pressed={!closed} onClick={() => setClosed(false)}>
+          <button aria-pressed={status === "open"} onClick={() => setStatus("open")}>
             Открытые
           </button>
-          <button aria-pressed={closed} onClick={() => setClosed(true)}>
+          <button
+            aria-pressed={closed}
+            onClick={() => {
+              if (tab === "focus" || tab === "unanswered") setTab("all");
+              setStatus("closed");
+            }}
+          >
             Закрытые
+          </button>
+          <button
+            aria-pressed={archived}
+            onClick={() => {
+              if (tab === "focus" || tab === "unanswered") setTab("all");
+              setStatus("archived");
+            }}
+          >
+            Архив
           </button>
         </div>
         {filter ? (
@@ -249,6 +275,17 @@ export function ItemsScreen({ chatId, personId, filterTitle }: Props) {
           </button>
         )}
       </div>
+      {archived ? (
+        <p className="hint">Эти пункты не входят в счётчики и напоминания. Открой карточку, чтобы вернуть дело.</p>
+      ) : tab === "theirs" && !closed ? (
+        <p className="hint">Новые обещания других людей ищи в архиве.</p>
+      ) : null}
+      {tab === "focus" ? (
+        <p className="hint">Свежие дела, ближайшие сроки и срочные просрочки. Остальное — во вкладке «Все».</p>
+      ) : null}
+      {tab === "unanswered" ? (
+        <p className="hint">Личные вопросы и просьбы, после которых ты не писал в этот чат.</p>
+      ) : null}
       {failed ? (
         <section className="section">
           <div className="section-body list">
@@ -267,8 +304,10 @@ export function ItemsScreen({ chatId, personId, filterTitle }: Props) {
         <section className="section">
           <div className="section-body list">
             <p className="hint empty">
-              {closed
+              {archived ? "Архив пуст." : closed
                 ? "Закрытых пунктов нет."
+                : tab === "focus" ? "Сейчас дел нет. Проверь вкладку «Без ответа»."
+                : tab === "unanswered" ? "Личных чатов без ответа нет."
                 : "Открытых пунктов нет. Новые появятся после разбора переписки."}
             </p>
           </div>
@@ -289,7 +328,7 @@ export function ItemsScreen({ chatId, personId, filterTitle }: Props) {
                       key={i.id}
                       item={i}
                       showType={showType}
-                      onDone={closed ? undefined : (it) => void markDone(it)}
+                      onDone={status !== "open" ? undefined : (it) => void markDone(it)}
                     />
                   ))}
                 </ul>

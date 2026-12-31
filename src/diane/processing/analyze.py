@@ -44,6 +44,8 @@ class AnalysisRepo(Protocol):
         seen_ids: list[int],
         done_hint_ids: list[int],
         message_count: int,
+        *,
+        auto_close: bool = False,
     ) -> tuple[int, int] | None: ...
 
     async def mark_episode(
@@ -196,7 +198,13 @@ async def analyze_episode(episode_id: int, deps: AnalyzeDeps) -> Outcome:
         cost_usd=cost,
     )
     saved = await deps.repo.save_analysis(
-        episode_id, rec, plan.new, plan.seen_ids, plan.done_hint_ids, ctx.message_count
+        episode_id,
+        rec,
+        plan.new,
+        plan.seen_ids,
+        plan.done_hint_ids,
+        ctx.message_count,
+        auto_close=s.auto_close_confirmed,
     )
     if saved is None:
         log.info("эпизод %s: изменился во время разбора, разберём заново", episode_id)

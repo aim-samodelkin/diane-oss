@@ -48,7 +48,7 @@ test("back keeps the list tab and refetches it", async () => {
   const { item, mockApi } = await import("./test/helpers");
   const calls = mockApi({
     "GET /me": { user_id: 1, tz: "Europe/Moscow" },
-    "GET /items?tab=mine&closed=false&offset=0&limit=30": { items: [], total: 0 },
+    "GET /items?tab=focus&closed=false&offset=0&limit=30": { items: [], total: 0 },
     "GET /items?tab=wait&closed=false&offset=0&limit=30": {
       items: [item({ id: 5, text: "ждущий пункт" })],
       total: 1,
